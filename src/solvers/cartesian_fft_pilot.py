@@ -253,7 +253,8 @@ def background_sector_ranking(space, residual, rhs):
 def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=False,
                 minimum_surface_order=0, batch_layer_rhs=False, observe_solution=None,
                 background_refinement=False, observe_background_checks=None, observe_restart_field=None,
-                layer_keys=None, observe_incident_background=None):
+                layer_keys=None, observe_incident_background=None,
+                initial_physical_field=None, initial_residual_expected=None, max_steps=100):
     stages = {}
     start = monotonic()
     report("Building Fourier-DtN blocks and the incident load")
@@ -426,6 +427,29 @@ def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=Fals
     gmres_seconds = {"action": 0., "background_inverse": 0.}
     calls = {"action": 0, "background_inverse": 0}
 
+    iteration_rhs = rhs
+    start_ratio = 1.
+    if initial_physical_field is not None:
+        began = monotonic()
+        if (initial_physical_field.shape != rhs.shape or initial_physical_field.dtype != rhs.dtype
+                or not np.isfinite(initial_physical_field).all()):
+            raise ValueError("Initial physical field differs from the target coefficient space")
+        admit("restart_original_residual", 6*rhs.nbytes, estimate_basis={
+            "includes": "donor field pages, independent original action and residual",
+        })
+        iteration_rhs = rhs - independently_apply(initial_physical_field)
+        start_ratio = float(np.linalg.norm(iteration_rhs) / np.linalg.norm(rhs))
+        if (initial_residual_expected is None or not np.isfinite([start_ratio, initial_residual_expected]).all()
+                or abs(start_ratio - initial_residual_expected) > 1e-11):
+            raise ArithmeticError("Initial field failed independent donor residual replay")
+        stages["initial_field_true_residual"] = monotonic()-began
+        report(f"Original residual on the adopted physical field {start_ratio:.9e}")
+
+    def full_field(correction):
+        if initial_physical_field is not None:
+            correction += initial_physical_field
+        return correction
+
     checkpoint_count = 0
     checkpoint_seconds = 0.
     def save_physical_iterate(step, field):
@@ -451,38 +475,49 @@ def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=Fals
         calls["action"] += 1
         if observe_restart_field is not None and calls["action"] == 1:
             from .cartesian_gmres_checkpoint import first_step_field
-            save_physical_iterate(1, first_step_field(direction, result, rhs))
+            save_physical_iterate(1, full_field(first_step_field(direction, result, iteration_rhs)))
         return result
 
-    # AP^{-1} y = b. SciPy GMRES gets the original RHS and no left PC;
-    # callback values are the Arnoldi residual estimates for this equation.
+    # With a donor, solve AP^{-1} y = b-Au0. All reported residuals use ||b||.
     start = monotonic()
     planned_vectors = 40 + (5 if background_refinement else 0)
     admit("right_gmres", space.size * 16 * planned_vectors, estimate_basis={
         "restart": 30, "krylov_plus_workspace_vectors": planned_vectors,
     })
-    history = [1.]
+    history = [start_ratio]
+    previous_step = start
+    previous_inverse = previous_action = 0.
 
     def report_iteration(estimate):
-        history.append(float(estimate))
-        report(f"FFT right-GMRES iter={len(history)-1} residual_estimate={estimate:.9e}")
+        nonlocal previous_step, previous_inverse, previous_action
+        now = monotonic()
+        history.append(float(estimate)*start_ratio)
+        inv = gmres_seconds["background_inverse"]
+        act = gmres_seconds["action"]
+        report(f"FFT right-GMRES iter={len(history)-1} residual_estimate={history[-1]:.9e} "
+               f"step_s={now-previous_step:.3f} cumulative_s={now-start:.3f} "
+               f"inverse_s={inv-previous_inverse:.3f} target_action_s={act-previous_action:.3f}")
+        previous_step, previous_inverse, previous_action = now, inv, act
 
     right_matrix = LinearOperator((space.size, space.size), right_operator, dtype=np.complex128)
-    if observe_restart_field is None:
-        y, info = gmres(right_matrix, rhs, rtol=tolerance/4., atol=0., restart=30, maxiter=100,
+    solve_tolerance = tolerance/(4.*start_ratio) if start_ratio else tolerance/4.
+    if start_ratio <= tolerance/4.:
+        y, info = np.zeros_like(rhs), 0
+    elif observe_restart_field is None:
+        y, info = gmres(right_matrix, iteration_rhs, rtol=solve_tolerance, atol=0., restart=30, maxiter=max_steps,
                         callback=report_iteration, callback_type="legacy")
     else:
         from .cartesian_gmres_checkpoint import solve_restart_cycles
         y, info = solve_restart_cycles(
-            right_matrix, rhs, tolerance=tolerance/4., restart=30, max_steps=100,
+            right_matrix, iteration_rhs, tolerance=solve_tolerance, restart=30, max_steps=max_steps,
             report=report_iteration,
-            evaluate=lambda step, value: save_physical_iterate(step, inverse_for_all_rhs(value)),
+            evaluate=lambda step, value: save_physical_iterate(step, full_field(inverse_for_all_rhs(value))),
         )
     stages["gmres"] = monotonic()-start
 
     start = monotonic()
     report("Reconstructing the field and evaluating the independent original residual")
-    scattered = inverse_for_all_rhs(y)
+    scattered = full_field(inverse_for_all_rhs(y))
     independent = independently_apply(scattered)
     residual = independent - rhs
     true_rel = relative_defect(independent, rhs)
@@ -525,6 +560,7 @@ def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=Fals
         "fixed_background_refinement_steps": int(background_refinement),
         "background_inverse_child_work": background_work,
         "scipy_gmres_info": int(info),
+        "initial_field_independent_residual": start_ratio if initial_physical_field is not None else None,
         "outer_residual_history": history, "outer_iterations": len(history)-1,
         "full_residual_relative": true_rel, "numerical_gate_pass": numerical_pass,
         "power": observables,

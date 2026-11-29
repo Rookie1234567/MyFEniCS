@@ -40,3 +40,32 @@ def test_checkpoint_writes_physical_field_and_true_residual(tmp_path):
     assert data["field_sha256"] == hashlib.sha256(stored.read_bytes()).hexdigest()
     assert data["true_relative_residual"] == np.linalg.norm(residual)/4.
     assert data["official_field"] is False and events
+
+
+def test_physical_initial_field_uses_original_residual_scale():
+    from scipy.sparse.linalg import splu
+    from src.common.modes_3d import outgoing_port_modes_3d
+    from src.solvers.cartesian_fft_pilot import incident_boundary_rhs, solve_pilot
+    from src.solvers.cartesian_fft_direct_reference import assemble_reference
+    from src.solvers.cartesian_nedelec import CartesianNedelec
+    from src.test.test_cartesian_fft_background import settings
+
+    cfg, geometry, axes = settings()
+    space = CartesianNedelec(axes, 2, (cfg.kx, cfg.ky), **geometry)
+    modes = outgoing_port_modes_3d(cfg)
+    rhs = incident_boundary_rhs(space, cfg, modes)
+    params = dict(admit=lambda *args, **kw: None, report=lambda msg: None)
+    matrix, reduced, recover = assemble_reference(space, cfg, modes, rhs[:, None], **params)
+    expected = recover(splu(matrix.tocsc()).solve(reduced[:, 0]), 0)
+    donor = .8 * expected
+    checkpoints = []
+    result, field, _, residual = solve_pilot(
+        space, cfg, modes, tolerance=1e-8, total_field=True,
+        initial_physical_field=donor, initial_residual_expected=.2,
+        observe_restart_field=lambda step, u, r, bnorm, ranks: checkpoints.append(
+            (step, np.linalg.norm(r)/bnorm)), **params)
+    assert abs(result["outer_residual_history"][0] - .2) < 1e-11
+    assert checkpoints[0][0] == 1
+    assert abs(checkpoints[0][1]-result["outer_residual_history"][1]) < 1e-10
+    assert np.linalg.norm(residual)/np.linalg.norm(rhs) < 1e-8
+    np.testing.assert_allclose(field, expected, rtol=2e-7, atol=2e-7)
