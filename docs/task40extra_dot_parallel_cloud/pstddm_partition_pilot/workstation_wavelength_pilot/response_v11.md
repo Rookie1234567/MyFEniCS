@@ -58,3 +58,14 @@ The streamed service stopped at 16:24:46 UTC on November 29. Host available memo
 After exit, inspection found 566 consecutive per-block completion receipts and their matching archive sizes. There were no partial or orphaned files. Their archives occupy 101,876,103,656 B. The periodic run summary last logged 560. For the 566 committed blocks, numeric construction and array checks took 3,081.060 s, writing and synchronizing 450.067 s, and hashing 491.870 s. The last block is (4,53) and the next is (4,54). The 714 remaining blocks and subsequent full application and solve are pending. The continuation loader will verify complete file contents before adopting the stored factors. The same supervised numerical entry can use a fresh evidence directory and the original fixed window.
 
 [Verified stop and resource peaks](outcomes/records/gate_cd_shortwave_streamed_terminal.json) · [566-block inventory and timing](outcomes/records/gate_cd_streamed_bank_stopped_prefix.json)
+
+## Complete background bank and full-space correction selection
+
+The node-1 continuation at source `b12ec05463066288a2013b53014a5a8b513de4a7` verified all 566 existing archives and constructed the other 714 blocks. All 1,280 archives together occupy 230,391,188,480 bytes. The complete manifest SHA-256 is `a017593ec9d64dcb2358a7f69e4c2a3cf1cb6232c8e60a212daf0f2ec0f3967f`. The setup parent cost 1,540.345 s in this continuation. Numeric construction cost 660.164 s, writing and synchronizing the new files cost 205.954 s, and hashing old and new content cost 659.387 s. Earlier attempts remain in the cost history. [Reopened prefix](outcomes/records/gate_cd_qwise_full_prefix_adoption.json) · [Complete inventory](outcomes/records/gate_cd_qwise_bank_complete.json)
+
+| Full-space input | Single-sweep background residual | Two-sweep background residual | Tolerance |
+|---|---:|---:|---:|
+| Random | 1.670e-11 | 3.894e-13 | 1e-10 |
+| Actual incident wave | 4.797e-10 | 7.322e-12 | 1e-10 |
+
+On the random input the candidate's target action agreed with independent quadrature to 2.151e-12. Across both inputs the single-sweep correction added 162.290 s and the existing two-sweep correction added 1,032.395 s, excluding their shared initial read and solve. The candidate failed the actual incident-wave gate. GMRES consequently started with the existing two-sweep physical correction and the same complete background bank. The true target residual and diffraction powers require the outer solve. [Full-space selection evidence and timings](outcomes/records/gate_cd_qwise_full_qualification.json)

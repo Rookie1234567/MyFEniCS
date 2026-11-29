@@ -1,0 +1,26 @@
+{
+  "case_id": "gate_cd_z10_pose0_0p7135_p6_layered_streamed_q_refinement",
+  "source_sha": "b12ec05463066288a2013b53014a5a8b513de4a7",
+  "input_sha256": "6ecbc23d9ac3967824ffbfce055b15638e27a4825abf9316dbcb9b957c2c8ea6",
+  "observed_utc": "2026-11-29T16:50:37.868072+00:00",
+  "receipt": {
+    "stage": "setup",
+    "identity_sha256": "1a5ad392312b767626a114d1e15c599001148d9c5ad4b4cb60e80b5db51edce2",
+    "ready_q": 736,
+    "built_q": 170,
+    "verified_reopened_q": 566,
+    "q_numeric_build_seconds": 158.8891528751701,
+    "pack_write_sync_seconds": 47.16965963318944,
+    "pack_content_hash_seconds": 399.1129727130756,
+    "complete_pack_bytes": 132474933376
+  },
+  "unit": [
+    "MainPID=258243",
+    "MemoryCurrent=3748548608",
+    "MemoryPeak=4076261376",
+    "MemorySwapCurrent=0",
+    "ActiveState=active",
+    "InvocationID=d9adea8930e140a6ada2ab276d6939e2"
+  ],
+  "sha256_of_observed_worker_receipt": "ff4490d39ce92c9ada1dc206d74cc33b333925eee596d10c40c87a76ad9d541a"
+}
