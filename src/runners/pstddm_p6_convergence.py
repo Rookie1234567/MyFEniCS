@@ -25,10 +25,12 @@ ITERATIVE_MODE = "pstddm_iterative_diagnostic"
 ITERATIVE_CASE_ID = "p6_h10_pstddm_diagnostic_13p5"
 ITERATIVE_100GB_CASE_ID = ITERATIVE_CASE_ID + "_retry1"
 ITERATIVE_100GB_REQUEST = 100_000_000_000
+FFT_CASE_ID = "p6_cartesian_fft_background_13p5"
+FFT_CASE_SECONDS = 6400
 
 
 def task_cap_for_case_id(case_id: str) -> int:
-    if case_id == ITERATIVE_100GB_CASE_ID:
+    if case_id in (ITERATIVE_100GB_CASE_ID, FFT_CASE_ID):
         page_size = os.sysconf("SC_PAGE_SIZE")
         return ITERATIVE_100GB_REQUEST // page_size * page_size
     return TASK_CAP_BYTES
@@ -767,7 +769,7 @@ def qualified_mumps_compiler_command():
     return (str(compiler), '--sysroot='+str(sysroot), '-pthread')
 
 
-def _admission_callback(output: Path, scope_root: Path, preparation_cgroup: str, started: float, *, task_cap: int = TASK_CAP_BYTES):
+def _admission_callback(output: Path, scope_root: Path, preparation_cgroup: str, started: float, *, task_cap: int = TASK_CAP_BYTES, case_seconds: int = CASE_SECONDS):
     from src.common.strict_json import atomic_json
     from src.runners.pstddm_workstation_case import validate_workstation_cgroup
     from benchmarks.pstddm_partition_pilot.supervise import _workstation_cgroup
@@ -775,8 +777,8 @@ def _admission_callback(output: Path, scope_root: Path, preparation_cgroup: str,
     events: list[dict[str, Any]] = []
     def admit(stage: str, future_bytes: int, *, estimate_basis: Any) -> dict[str, Any]:
         elapsed = time.monotonic() - started
-        if elapsed >= CASE_SECONDS:
-            raise TimeoutError("p6 direct case reached its 7200 s wall limit")
+        if elapsed >= case_seconds:
+            raise TimeoutError(f"p6 case reached its {case_seconds} s wall limit")
         active_path, facts = _workstation_cgroup()
         available = _mem_available_bytes()
         disk_free = shutil.disk_usage(scope_root).free

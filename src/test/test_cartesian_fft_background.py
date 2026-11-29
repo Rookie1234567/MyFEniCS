@@ -1,0 +1,50 @@
+import numpy as np
+import pytest
+
+from src.common.modes_3d import outgoing_port_modes_3d
+from src.solvers.cartesian_fft_background import FFTBackgroundInverse, FourierDtn
+from src.solvers.cartesian_fft_pilot import (
+    contrast_rhs, physical_surface_action, quadrature_apply,
+)
+from src.solvers.cartesian_nedelec import CartesianNedelec, relative_defect
+from src.solvers.pstddm_model import make_cfg, stationary_grating_p2_spec
+
+
+def settings():
+    index = complex(.999, .00183)
+    cfg = make_cfg("dtn", 2, model_spec=stationary_grating_p2_spec(13.5, index))
+    geometry = dict(substrate_z=0., eps_air=1., eps_substrate=index**2,
+                    block=((16.5, 33.5), (15., 35.), (0., 120.)),
+                    eps_block=index**2, k0=cfg.k0)
+    axes = ([0., 25., 50.], [0., 25., 50.], [-10., 0., 60., 120., 130.])
+    return cfg, geometry, axes
+
+
+def test_bloch_fft_blocks_cut_cell_action_and_full_background_recovery():
+    cfg, geometry, axes = settings()
+    space = CartesianNedelec(axes, 2, (cfg.kx, cfg.ky), **geometry)
+    modes = outgoing_port_modes_3d(cfg)
+    assert len(modes) == 612
+    dtn = FourierDtn(space, cfg, modes)
+    assert len(set((alias[0] for alias in dtn.aliases))) == 4
+    assert all(any(g.intersection is not None and cell in g.cells for g in space.groups)
+               for cell in ((0, 0, 1), (1, 1, 2)))
+    rng = np.random.default_rng(1234)
+    trial = rng.standard_normal(space.size) + 1j*rng.standard_normal(space.size)
+    np.testing.assert_allclose(space.from_sectors(space.to_sectors(trial)), trial, atol=1e-14)
+    assert relative_defect(space.volume_apply(trial), quadrature_apply(space, trial)) < 1e-12
+    fft_face = space.from_sectors(dtn.apply_in_sectors(space.to_sectors(trial)))
+    assert relative_defect(fft_face, physical_surface_action(space, cfg, modes, trial)) < 1e-11
+    inverse = FFTBackgroundInverse(space, dtn, layers_per_group=2)
+    recovered = inverse.solve(trial)
+    applied = space.volume_apply(recovered, epsilon=space.background_epsilon)
+    applied += physical_surface_action(space, cfg, modes, recovered)
+    assert relative_defect(applied, trial) < 1e-10
+    assert all(block.group_factor_count == 2 for block in inverse.blocks.values())
+    assert np.linalg.norm(contrast_rhs(space, cfg)) > 0
+
+
+def test_nonuniform_transverse_grid_refused():
+    cfg, geometry, axes = settings()
+    with pytest.raises(ValueError, match="exactly uniform"):
+        CartesianNedelec(([0., 22., 50.], *axes[1:]), 2, (cfg.kx, cfg.ky), **geometry)

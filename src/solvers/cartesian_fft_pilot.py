@@ -1,0 +1,284 @@
+"""13.5 nm cut-cell H(curl) pilot and independently contracted residual."""
+
+from time import monotonic
+
+import numpy as np
+from scipy.sparse.linalg import gmres, LinearOperator
+
+from src.common.analytic_fields_3d import _fresnel_components
+from src.common.modes_3d import incident_power_3d
+
+from .cartesian_fft_background import FFTBackgroundInverse, FourierDtn
+from .cartesian_nedelec import (CURL_TERMS, gauss, relative_defect, tensor_apply,
+                                values)
+
+
+def tables(space, widths, bounds, order):
+    nodes, weights = gauss(order)
+    points = [(lower + (upper - lower) * nodes)/h for (lower, upper), h in zip(bounds, widths)]
+    scaled_weights = [(hi-lo)*weights for lo, hi in bounds]
+    weight = np.einsum("i,j,k->ijk", *scaled_weights)
+    components = [tuple(values(space.degree, c == a, x) for a, x in enumerate(points))
+                  for c in range(3)]
+    return points, weight, components
+
+
+def quadrature_apply(space, source):
+    """Independent evaluate-and-integrate volume residual on the same FE space."""
+    out = np.zeros(space.size, dtype=np.complex128)
+    for group in space.groups:
+        bounds = tuple((0., h) for h in group.widths)
+        points, weight, shape = tables(space, group.widths, bounds, space.degree + 2)
+        # The production action integrates products in 1D first. This checks
+        # the electric field and curl in the full 3D quadrature grid instead.
+        local = group.phases * source[group.indices]
+        coefficients = [local[:, sl].reshape(-1, *dims)
+                        for sl, dims in zip(space.component_slices, space.local_shapes)]
+        result = [-space.k0**2*group.base_epsilon*tensor_apply(
+            tuple(t.T for t in basis), weight*tensor_apply(basis, c))
+            for basis, c in zip(shape, coefficients)]
+        for terms in CURL_TERMS:
+            curl = 0
+            gradients = []
+            for comp, axis, sign in terms:
+                derivative = list(shape[comp])
+                derivative[axis] = values(space.degree, comp == axis, points[axis], True)/group.widths[axis]
+                gradients.append(derivative)
+                curl = curl + sign*tensor_apply(derivative, coefficients[comp])
+            for (comp, _, sign), derivative in zip(terms, gradients):
+                result[comp] += sign*tensor_apply(tuple(t.T for t in derivative), weight*curl)
+        if group.intersection is not None:
+            _, weights_cut, shape_cut = tables(space, group.widths, group.intersection,
+                                                space.degree + 2)
+            for c in range(3):
+                result[c] -= space.k0**2*group.contrast_epsilon * tensor_apply(
+                    tuple(t.T for t in shape_cut[c]),
+                    weights_cut*tensor_apply(shape_cut[c], coefficients[c]))
+        cell_residual = np.concatenate([r.reshape(len(local), -1) for r in result], axis=1)
+        np.add.at(out, group.indices, group.phases.conj()*cell_residual)
+    return out
+
+
+def physical_surface_action(space, cfg, modes, source):
+    """Audit DtN in physical cells without the FFT block lookup or its coefficients."""
+    out = np.zeros(space.size, dtype=np.complex128)
+    p = space.degree
+    area = np.prod([a[-1] - a[0] for a in space.axes[:2]])
+    face_size = 2*p*(p+1)
+    traces = {}
+    for side, nz, zk in (("bottom", 0, 0), ("top", space.shape[2]-1, p)):
+        cell_rows, cell_phases = [], []
+        for ix, iy in np.ndindex(space.shape[:2]):
+            cell = np.ravel_multi_index((ix, iy, nz), space.shape)
+            rows = np.concatenate([space.indices[cell, sl].reshape(*shape)[:, :, zk].ravel()
+                                   for sl, shape in zip(space.component_slices[:2],
+                                                        space.local_shapes[:2])])
+            phase = np.concatenate([space.phases[cell, sl].reshape(*shape)[:, :, zk].ravel()
+                                    for sl, shape in zip(space.component_slices[:2],
+                                                         space.local_shapes[:2])])
+            cell_rows.append(rows)
+            cell_phases.append(phase)
+        indices, phase = np.array(cell_rows), np.array(cell_phases)
+        traces[side] = indices, phase, phase * source[indices]
+    for mode in modes:
+        indices, phase, local = traces[mode.side]
+        factors = []
+        frequencies = (mode.alpha, mode.gamma)
+        half_phase = max(abs(k)*max(np.diff(axis))/2 for k, axis in zip(frequencies, space.axes[:2]))
+        gx, weights = gauss(max(22, 2*p+10+int(np.ceil(half_phase))))
+        for axis, frequency in enumerate(frequencies):
+            low = space.axes[axis][:-1]
+            width = np.diff(space.axes[axis])
+            exp_weight = width[:, None] * weights * np.exp(
+                1j * frequency * (low[:, None] + width[:, None]*gx))
+            factors.append([(exp_weight @ values(p, c == axis, gx)) for c in (0, 1)])
+        wave_loads = [np.einsum("ia,jb->ijab", factors[0][c], factors[1][c]).reshape(
+                          space.nsectors, face_size//2) for c in (0, 1)]
+        ell = np.concatenate([mode.e_vector[c]*wave_loads[c] for c in (0, 1)], axis=1)
+        amp = np.vdot(ell, local) / (area*mode.electric_tangential_norm_sq)
+        normal = np.array((0., 0., float(mode.vertical_sign)))
+        traction = np.cross(1j*np.cross(mode.k_vector, mode.e_vector), normal)
+        projected = np.concatenate([-traction[c]*wave_loads[c]/cfg.mu_r for c in (0, 1)], axis=1)
+        np.add.at(out, indices, phase.conj()*projected*amp)
+    return out
+
+
+def waves_for_domain(cfg, domain):
+    ki, kr, kt, ei, er, et = _fresnel_components(cfg)
+    if domain == "block":
+        return (ki, ei), (kr, er)
+    return ((kt, et),)
+
+
+def contrast_rhs(space, cfg):
+    rhs = np.zeros(space.size, dtype=np.complex128)
+    nodes, weights = gauss(15)
+    scales = space.k0**2 * (space.eps_block - space.eps_air)
+    for cell_index, lower, widths, bounds in space.material_boxes("block"):
+        parts = []
+        for comp in range(3):
+            load = 0
+            for k, polarization in waves_for_domain(cfg, "block"):
+                factors = []
+                for axis, (lo, hi) in enumerate(bounds):
+                    x = lo + (hi-lo)*nodes
+                    test = values(space.degree, comp == axis, x/widths[axis])
+                    factors.append(test.T @ ((hi-lo)*weights*np.exp(1j*k[axis]*(lower[axis]+x))))
+                load = load + polarization[comp]*np.einsum("i,j,k->ijk", *factors)
+            parts.append((scales*load).ravel())
+        np.add.at(rhs, space.indices[cell_index],
+                  space.phases[cell_index].conj()*np.concatenate(parts))
+    return rhs
+
+
+def absorption(space, cfg, scattered, region, epsilon):
+    integral = 0.
+    for row, lower, widths, bounds in space.material_boxes(region):
+        points, weights, basis = tables(space, widths, bounds, 15)
+        position = np.meshgrid(*(o+h*x for o, h, x in zip(lower, widths, points)), indexing="ij")
+        background = [(np.exp(1j*sum(kj*xj for kj, xj in zip(k, position))), amp)
+                      for k, amp in waves_for_domain(cfg, region)]
+        local = space.phases[row]*scattered[space.indices[row]]
+        for c, (sl, shape) in enumerate(zip(space.component_slices, space.local_shapes)):
+            electric = tensor_apply(basis[c], local[sl].reshape(1, *shape))[0]
+            electric += sum(phase * amp[c] for phase, amp in background)
+            integral += float(np.sum(weights*np.abs(electric)**2))
+    return 0.5*space.k0*float(np.imag(epsilon))*integral/incident_power_3d(cfg)
+
+
+def modal_observables(space, dtn, scattered):
+    cfg = dtn.cfg
+    alpha = dtn.amplitudes(space.to_sectors(scattered))
+    _, kr, kt, _, er, et = _fresnel_components(cfg)
+    modes = []
+    incident = incident_power_3d(cfg)
+    for mode, value in zip(dtn.modes, alpha):
+        total = value
+        if mode.m == mode.n == 0:
+            if mode.side == "top":
+                phase, vector = np.exp(1j*kr[2]*cfg.physical_z_max), er
+            else:
+                phase, vector = np.exp(1j*kt[2]*cfg.physical_z_min), et
+            total += phase*np.vdot(mode.e_vector[:2], vector[:2])/mode.electric_tangential_norm_sq
+        power = abs(total)**2 * mode.power_per_unit_amplitude / incident
+        modes.append({
+            "side": mode.side, "m": mode.m, "n": mode.n,
+            "polarization": mode.polarization, "propagating": bool(mode.propagating),
+            "amplitude": [float(total.real), float(total.imag)],
+            "scattered_amplitude": [float(value.real), float(value.imag)],
+            "power_fraction": float(power),
+        })
+    r = sum(row["power_fraction"] for row in modes if row["side"] == "top" and row["propagating"])
+    t = sum(row["power_fraction"] for row in modes if row["side"] == "bottom" and row["propagating"])
+    a_block = absorption(space, cfg, scattered, "block", space.eps_block)
+    a_sub = absorption(space, cfg, scattered, "substrate", space.eps_substrate)
+    return {"R_total": r, "T_total": t, "A_volume_total": a_block+a_sub,
+            "A_volume_grating": a_block, "A_volume_substrate": a_sub,
+            "energy_defect": r+t+a_block+a_sub-1., "modes": modes}
+
+
+def solve_pilot(space, cfg, modes, *, tolerance, admit, report):
+    stages = {}
+    start = monotonic()
+    dtn = FourierDtn(space, cfg, modes)
+    rhs = contrast_rhs(space, cfg)
+    stages["port_and_rhs"] = monotonic()-start
+    report(f"Ports {len(modes)}, independent FE rows {space.size}, RHS norm {np.linalg.norm(rhs):.9e}")
+
+    def action(vector):
+        return space.volume_apply(vector) + space.from_sectors(
+            dtn.apply_in_sectors(space.to_sectors(vector)))
+
+    p = space.degree
+    q_count = space.nsectors
+    bound = q_count * (
+        (3*p**3 + 2*p**2)**2*2
+        + (space.shape[2]+1)**2*(2*p*p)**2*2
+    ) * 16
+    admit("fft_background_setup", bound, estimate_basis={
+        "sector_count": q_count, "degree": p,
+        "includes": "duplicated layer and group matrices plus interface workspace",
+    })
+    start = monotonic()
+    inverse = FFTBackgroundInverse(space, dtn, layers_per_group=6,
+                                   report=lambda q: report(f"Background factor q={q} ready"))
+    stages["background_setup"] = monotonic()-start
+    start = monotonic()
+    rng = np.random.default_rng(31801)
+    probe = rng.normal(size=space.size) + 1j*rng.normal(size=space.size)
+    recovered = inverse.solve(probe)
+    applied = space.volume_apply(recovered, epsilon=space.background_epsilon)
+    applied += dtn.apply_explicit_modes(recovered)
+    background_error = relative_defect(applied, probe)
+    original_action_error = relative_defect(action(recovered),
+                                             quadrature_apply(space, recovered)
+                                             + physical_surface_action(space, cfg, modes, recovered))
+    stages["independent_checks"] = monotonic()-start
+    report(f"Background inverse true residual {background_error:.9e}")
+    report(f"Target tensor vs independent quadrature action {original_action_error:.9e}")
+    if (not np.isfinite([background_error, original_action_error]).all()
+            or background_error > 1e-10 or original_action_error > 1e-11):
+        raise ArithmeticError("Background inverse/action qualification failed")
+    del probe, recovered, applied
+
+    gmres_seconds = {"action": 0., "background_inverse": 0.}
+    calls = {"action": 0, "background_inverse": 0}
+
+    def right_operator(unknown):
+        began = monotonic()
+        direction = inverse.solve(unknown)
+        gmres_seconds["background_inverse"] += monotonic()-began
+        calls["background_inverse"] += 1
+        began = monotonic()
+        result = action(direction)
+        gmres_seconds["action"] += monotonic()-began
+        calls["action"] += 1
+        return result
+
+    # AP^{-1} y = b. SciPy GMRES gets the original RHS and no left PC;
+    # callback values are the Arnoldi residual estimates for this equation.
+    start = monotonic()
+    admit("right_gmres", space.size * 16 * 40, estimate_basis={
+        "restart": 30, "krylov_plus_workspace_vectors": 40,
+    })
+    history = [1.]
+
+    def report_iteration(estimate):
+        history.append(float(estimate))
+        report(f"FFT right-GMRES iter={len(history)-1} residual_estimate={estimate:.9e}")
+
+    right_matrix = LinearOperator((space.size, space.size), right_operator, dtype=np.complex128)
+    y, info = gmres(right_matrix, rhs, rtol=tolerance/4., atol=0., restart=30, maxiter=100,
+                    callback=report_iteration, callback_type="legacy")
+    stages["gmres"] = monotonic()-start
+
+    start = monotonic()
+    scattered = inverse.solve(y)
+    independent = quadrature_apply(space, scattered) + physical_surface_action(space, cfg, modes, scattered)
+    residual = independent - rhs
+    true_rel = relative_defect(independent, rhs)
+    finite = bool(np.isfinite(scattered).all() and np.isfinite(true_rel))
+    report(f"FFT right-GMRES true original residual {true_rel:.9e} status={info}")
+    numerical_pass = finite and true_rel <= tolerance
+    stages["original_residual"] = monotonic()-start
+    start = monotonic()
+    observables = modal_observables(space, dtn, scattered) if finite else None
+    stages["power"] = monotonic()-start
+    result = {
+        "algorithm": "matrix-free_cartesian_nedelec_right_gmres_xyfft_two_level_z_condensation",
+        "epsilon_0": [space.background_epsilon.real, space.background_epsilon.imag],
+        "substrate_volume_fraction": space.material_fractions[0],
+        "grating_volume_fraction": space.material_fractions[1],
+        "mode_count": len(modes), "fe_rows": space.size, "xy_fft_block_count": q_count,
+        "aliased_port_modes": {str(q): sum(alias[0] == q for alias in dtn.aliases)
+                               for q in inverse.blocks},
+        "local_factor_count": sum(block.layer_factor_count for block in inverse.blocks.values()),
+        "group_factor_count": sum(block.group_factor_count for block in inverse.blocks.values()),
+        "actions": calls, "gmres_child_seconds": gmres_seconds,
+        "parent_stage_seconds": stages, "independent_action_defect": original_action_error,
+        "background_inverse_true_residual": background_error, "scipy_gmres_info": int(info),
+        "outer_residual_history": history, "outer_iterations": len(history)-1,
+        "full_residual_relative": true_rel, "numerical_gate_pass": numerical_pass,
+        "power": observables,
+    }
+    return result, scattered, rhs, residual
