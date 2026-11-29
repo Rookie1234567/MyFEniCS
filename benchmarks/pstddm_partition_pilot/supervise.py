@@ -261,8 +261,10 @@ def _workstation_limits(profile, model, case_id=None):
                            'budget_ledger_p6.json'),
     }
     if profile == 'workstation-gate-cd':
-        from src.runners.gate_cd_cartesian_fft import CASE_SECONDS, DIRECT_CASE, ITERATIVE_CASE, MODEL, task_cap
-        if model != MODEL or case_id not in (DIRECT_CASE, ITERATIVE_CASE):
+        from src.runners.gate_cd_cartesian_fft import (
+            CASE_SECONDS, DIRECT_CASE, DIRECT_RETRY_CASE, ITERATIVE_CASE, MODEL, task_cap,
+        )
+        if model != MODEL or case_id not in (DIRECT_CASE, DIRECT_RETRY_CASE, ITERATIVE_CASE):
             raise ValueError('gate_cd profile/model/case mismatch')
         return task_cap(), CASE_SECONDS, 'budget_ledger_gate_cd_13p5.json'
     if profile not in profiles or model != profiles[profile][0]:

@@ -1,5 +1,6 @@
 """Supervised, same-discretization 13.5 nm gate_cd comparison."""
 
+from contextlib import contextmanager
 from dataclasses import replace
 import json
 import os
@@ -16,7 +17,8 @@ from src.geometry.gate_cd_rectangles import (
 from src.io.input_loader import load_dat_input
 from src.runners.pstddm_fft_background import save_arrays
 from src.runners.pstddm_p6_convergence import (
-    HOST_RESERVE_BYTES, ITERATIVE_100GB_REQUEST, THREAD_VARIABLES, _admission_callback,
+    DISK_RESERVE_BYTES, HOST_RESERVE_BYTES, ITERATIVE_100GB_REQUEST, THREAD_VARIABLES,
+    _admission_callback, qualified_mumps_compiler_command,
 )
 from src.runners.pstddm_workstation_case import (
     qualified_native_runtime_receipt, validate_supervisor_handoff,
@@ -27,6 +29,7 @@ from src.solvers.pstddm_model import make_cfg, stationary_grating_p2_spec, struc
 MODEL = "gate_cd_cartesian_fft_workstation"
 ITERATIVE_CASE = "gate_cd_13p5_p6_h10_fft"
 DIRECT_CASE = "gate_cd_13p5_p6_h10_direct"
+DIRECT_RETRY_CASE = DIRECT_CASE + "_retry1"
 CASE_SECONDS = 7200
 MODE_COUNT = 748
 MATERIAL_FILE = "gate_cd_13p5_materials.json"
@@ -47,6 +50,7 @@ def validate_input(document):
     options = {
         ITERATIVE_CASE: ("xy_fft_background_total_field", 1e-8),
         DIRECT_CASE: ("independent_condensed_mumps_total_field", 1e-10),
+        DIRECT_RETRY_CASE: ("independent_condensed_mumps_total_field", 1e-10),
     }
     case = document.get("case_id")
     if case not in options:
@@ -92,6 +96,26 @@ def load_materials(path):
     if index["Air"] != 1. or any(not np.isfinite(n) or n.real <= 0. or n.imag < 0. for n in index.values()):
         raise ValueError("13.5 nm material values must be finite and passive")
     return index, raw
+
+
+@contextmanager
+def gate_cd_mumps_policy(output, admit):
+    """Activate the established native compiler policy only for gate_cd direct."""
+    from src.common.runtime_resource_policy import resource_policy
+    from src.solvers.bounded_mumps import load_public_shim
+
+    compiler = qualified_mumps_compiler_command()
+    with resource_policy(admit, disk_reserve_bytes=DISK_RESERVE_BYTES, factor_checkpoint=False,
+                         mumps_compiler_command=compiler):
+        admit("gate_cd_direct_mumps_preflight", 256 << 20, estimate_basis={
+            "scope": "small public PETSc compiler shim and ABI check before direct assembly",
+        })
+        began = monotonic()
+        _, shim = load_public_shim(output/"independent_direct_mumps", compiler_command=compiler)
+        atomic_json(output/"gate_cd_mumps_compiler_preflight.json", {
+            "shim": shim, "elapsed_seconds": monotonic()-began,
+        })
+        yield
 
 
 def run_gate_cd_case(input_path, *, dry_run=False):
@@ -184,12 +208,13 @@ def run_gate_cd_case(input_path, *, dry_run=False):
         write_solution(result, solution, rhs, residual)
     else:
         from src.solvers.cartesian_fft_direct_reference import solve_direct
-        direct = solve_direct(
-            space, cfg, modes, [("total", incident_boundary_rhs(space, cfg, modes))],
-            tolerance=tolerance, admit=admit, output=output, task_cap=task_cap(),
-            host_floor=HOST_RESERVE_BYTES, report=report,
-            save_solution=lambda name, summary, *args: write_solution(summary, *args),
-        )
+        with gate_cd_mumps_policy(output, admit):
+            direct = solve_direct(
+                space, cfg, modes, [("total", incident_boundary_rhs(space, cfg, modes))],
+                tolerance=tolerance, admit=admit, output=output, task_cap=task_cap(),
+                host_floor=HOST_RESERVE_BYTES, report=report,
+                save_solution=lambda name, summary, *args: write_solution(summary, *args),
+            )
         result = {**direct, **direct["solutions"]["total"]}
 
     energy_pass = (result.get("power") is not None

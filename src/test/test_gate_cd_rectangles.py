@@ -50,10 +50,12 @@ def test_two_material_boxes_share_cell_without_merging_epsilon_or_integrals():
 def test_two_real_gate_cd_inventories_resolve_through_frozen_dat_parser():
     from pathlib import Path
     from src.io.input_loader import load_dat_input
-    from src.runners.gate_cd_cartesian_fft import DIRECT_CASE, ITERATIVE_CASE, validate_input
+    from src.runners.gate_cd_cartesian_fft import (
+        DIRECT_CASE, DIRECT_RETRY_CASE, ITERATIVE_CASE, validate_input,
+    )
 
     inputs = Path(__file__).resolve().parents[2] / "input/pstddm_p6_convergence_workstation"
-    for case in (DIRECT_CASE, ITERATIVE_CASE):
+    for case in (DIRECT_CASE, DIRECT_RETRY_CASE, ITERATIVE_CASE):
         loaded = load_dat_input(inputs/f"{case}.dat")
         document = validate_input(loaded.document)
         assert document["case_id"] == case

@@ -1,0 +1,13 @@
+model = "gate_cd_cartesian_fft_workstation"
+wavelength_nm = 13.5
+degree = 6
+h_max_nm = 10.0
+period_nm = [50.0, 50.0]
+theta_deg = 89.1
+phi_deg = 84.0
+polarization = "s"
+dtn_mode_count = 748
+energy_closure_tolerance = 1e-5
+case_id = "gate_cd_13p5_p6_h10_direct_retry1"
+mode = "independent_condensed_mumps_total_field"
+full_residual_tolerance = 1e-10
