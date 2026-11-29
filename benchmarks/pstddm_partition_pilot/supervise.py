@@ -190,6 +190,34 @@ def main():
     assert reason is None and process.returncode==0 and not remaining
 
 
+def _streamed_bank_io_sample(cgroup, worker_pid):
+    """Keep file-cache and physical worker I/O separate from application bytes."""
+    def counters(path, keys):
+        try:
+            lines = path.read_text().splitlines()
+        except OSError:
+            return None
+        values = {}
+        for line in lines:
+            parts = line.split()
+            name = parts[0].rstrip(':')
+            if name in keys:
+                values[name] = int(parts[1])
+        return values
+
+    try:
+        host_pressure = Path('/proc/pressure/io').read_text().strip()
+    except OSError:
+        host_pressure = None
+    return {
+        'cgroup_memory_stat_bytes': counters(cgroup/'memory.stat', {
+            'anon', 'file', 'file_dirty', 'file_writeback', 'kernel'}),
+        'worker_io_bytes': counters(Path('/proc')/str(worker_pid)/'io', {
+            'read_bytes', 'write_bytes', 'rchar', 'wchar'}),
+        'host_io_pressure': host_pressure,
+    }
+
+
 def _workstation_meminfo():
     result={}
     for line in Path('/proc/meminfo').read_text().splitlines():
@@ -446,8 +474,10 @@ def _workstation_profile_main(argv=None):
         cumulative_seconds = 21600
         window_fields = {}
         window_deadline = None
+        sample_streamed_io = False
         if args.profile == 'workstation-gate-cd-shortwave':
-            from src.runners.gate_cd_shortwave_window import CASE_LIMITS, WINDOW_SECONDS, case_window
+            from src.runners.gate_cd_shortwave_window import CASE_LIMITS, STREAMED_BANK_CASE, WINDOW_SECONDS, case_window
+            sample_streamed_io = case_id == STREAMED_BANK_CASE
             if case_id in CASE_LIMITS:
                 case_seconds, window = case_window(case_id, entry_utc, ledger)
                 cumulative_seconds = WINDOW_SECONDS
@@ -512,6 +542,7 @@ def _workstation_profile_main(argv=None):
                         _workstation_json(identity_path,identity)
                 process=subprocess.Popen(command,cwd=ROOT,env=env,stdout=stdout,stderr=stderr,start_new_session=True)
                 pgid=process.pid;reservation['child_pgid']=pgid;_workstation_json(ledger_path,ledger)
+                next_io_sample = 0.
                 while process.poll() is None:
                     elapsed=time.monotonic()-start;mem=_workstation_meminfo();_,facts=_workstation_cgroup()
                     procs=_workstation_group(pgid);rss=sum(row['rss_bytes'] for row in procs)
@@ -519,6 +550,9 @@ def _workstation_profile_main(argv=None):
                     sample={'elapsed_seconds':elapsed,'process_group_id':pgid,'process_tree_rss_bytes':rss,
                             'process_tree_swap_bytes':swap,'processes':procs,'MemAvailable_bytes':mem['MemAvailable'],
                             'host_total_bytes':mem['MemTotal'],'disk_free_bytes':free,'cgroup':facts}
+                    if sample_streamed_io and elapsed >= next_io_sample:
+                        sample['streamed_bank_io'] = _streamed_bank_io_sample(cgroup_path, process.pid)
+                        next_io_sample = elapsed + 60.
                     phase_record = output/'fft_comparison_phase.json'
                     if phase_record.is_file():
                         sample['fft_comparison_phase'] = json.loads(phase_record.read_text())['phase']
