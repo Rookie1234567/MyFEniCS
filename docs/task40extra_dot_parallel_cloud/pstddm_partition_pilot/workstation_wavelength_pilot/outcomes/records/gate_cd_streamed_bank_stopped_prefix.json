@@ -1,0 +1,27 @@
+{
+  "run_id": "gate_cd_z10_pose0_0p7135_p6_layered_streamed_bank_continuation",
+  "source": "e207bf2dfa67fc255925f1602d9d13e47e987dc0",
+  "input": "96e4720ce8d3622c8322cb59631b1deed03845cf930d7ebdce4400cb2efd22e5",
+  "bank_identity": "1a5ad392312b767626a114d1e15c599001148d9c5ad4b4cb60e80b5db51edce2",
+  "complete_q_receipts": 566,
+  "confirmed_archive_bytes": 101876103656,
+  "last_q": [
+    4,
+    53
+  ],
+  "next_q": [
+    4,
+    54
+  ],
+  "partial": [],
+  "unreceipted_archives": [],
+  "remaining_q": 714,
+  "receipt_array_identities_and_hashes_sha256": "b21287345c1f07e8a2ea1b8bc5d02f06f41457e54afb0f020bcf165d3304a2cd",
+  "validation_performed": "producer receipt identity, consecutive q coverage, sizes; full archive hashes will be revalidated by the loader at continuation",
+  "summed_child_seconds": {
+    "numeric_block_seconds": 3081.0599809400737,
+    "archive_write_sync_seconds": 450.066667615436,
+    "archive_hash_seconds": 491.8704363089055
+  },
+  "root": "/home/fenics/Projects/laptop_share/benchmarks/artifacts/pstddm_workstation/factor_banks/gate_cd_z10_layered_exact_cartesian_fft_v1"
+}
