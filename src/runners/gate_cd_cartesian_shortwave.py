@@ -17,7 +17,7 @@ from src.common.strict_json import atomic_json
 from src.io.input_loader import load_dat_input
 from src.runners.gate_cd_shortwave_window import (
     CASE_LIMITS, CONTINUATION_CASE, END_UTC, SELECTED_CASE, START_UTC, STREAMED_BANK_CASE,
-    validate_handoff_window,
+    STREAMED_QREFINE_CASE, validate_handoff_window,
 )
 from src.runners.pstddm_fft_background import file_sha, save_arrays
 from src.runners.pstddm_p6_convergence import (
@@ -32,7 +32,10 @@ PROFILE = "workstation-gate-cd-shortwave"
 CASE = "gate_cd_z10_pose0_0p7135_p6_fft_nx10_ny128_nz32"
 REFINED_CASE = CASE + "_same_factor_refinement"
 LAYERED_CASE = CASE + "_layered_background"
-CASE_IDS = (CASE, REFINED_CASE, LAYERED_CASE, SELECTED_CASE, CONTINUATION_CASE, STREAMED_BANK_CASE)
+STREAMED_CASES = (STREAMED_BANK_CASE,STREAMED_QREFINE_CASE)
+PHYSICAL_CONTINUATION_CASES = (CONTINUATION_CASE,*STREAMED_CASES)
+CASE_IDS = (CASE,REFINED_CASE,LAYERED_CASE,SELECTED_CASE,*PHYSICAL_CONTINUATION_CASES)
+QWISE_STRATEGY = "same_factor_qwise_after_full_physical_comparison"
 SELECTED_DONOR = {
     "donor_case_id": LAYERED_CASE, "donor_step": 1,
     "donor_source_sha":"8bd88c1c3283cb2e739298b0229dc3276f23ccd2",
@@ -92,14 +95,19 @@ def donor_plan(document):
                         mode="selected_x_sector_residual_correction",
                         background_permittivity_model="z_slab_horizontal_volume_average",
                         **SELECTED_DONOR)
-    if document.get("case_id") in (CONTINUATION_CASE,STREAMED_BANK_CASE):
-        from src.runners.gate_cd_physical_continuation import validate_continuation_identity
+    if document.get("case_id") in PHYSICAL_CONTINUATION_CASES:
+        from src.runners.gate_cd_physical_continuation import (
+            validate_continuation_identity,validate_streamed_predecessor_identity,
+        )
 
         initial = validate_continuation_identity(document,LAYERED_CASE,SELECTED_CASE)
         expected = dict(FIELDS,case_id=document["case_id"],background_refinement_steps=1,
                         background_permittivity_model="z_slab_horizontal_volume_average",**initial)
-        if document["case_id"] == STREAMED_BANK_CASE:
+        if document["case_id"] in STREAMED_CASES:
             expected["factor_bank_mode"] = "streamed_exact_per_q_archive_v1"
+        if document["case_id"] == STREAMED_QREFINE_CASE:
+            expected["background_refinement_strategy"] = QWISE_STRATEGY
+            expected.update(validate_streamed_predecessor_identity(document,STREAMED_BANK_CASE))
     if document != expected:
         raise ValueError("Shortwave trial differs from frozen geometry, mesh, modes or residual contract")
     raw = RECORD.read_bytes()
@@ -244,7 +252,7 @@ def run_gate_cd_shortwave(input_path, *, dry_run=False):
         },
     }
     layer_keys = None
-    if case["case_id"] in (LAYERED_CASE,SELECTED_CASE,CONTINUATION_CASE,STREAMED_BANK_CASE):
+    if case["case_id"] in (LAYERED_CASE,SELECTED_CASE,*PHYSICAL_CONTINUATION_CASES):
         from src.solvers.cartesian_fft_background import layered_bank_budget
         from src.solvers.gate_cd_continuous_cartesian import exact_layer_profile
 
@@ -253,19 +261,22 @@ def run_gate_cd_shortwave(input_path, *, dry_run=False):
         approx = SimpleNamespace(degree=case["degree"], nsectors=manifest["background_blocks"],
                                  local_size=n_local)
         planned, inventory = layered_bank_budget(approx, layer_keys)
-        if case["case_id"] in (LAYERED_CASE,CONTINUATION_CASE,STREAMED_BANK_CASE):
+        if case["case_id"] in (LAYERED_CASE,*PHYSICAL_CONTINUATION_CASES):
             manifest["layered_background_budget"] = {
                 **inventory, "additional_bank_bytes": planned,
                 "future_krylov_and_scratch_bytes": 45*16*counts["independent_fe_rows"],
             }
-            if case["case_id"] in (CONTINUATION_CASE,STREAMED_BANK_CASE):
+            if case["case_id"] in PHYSICAL_CONTINUATION_CASES:
                 manifest["case_seconds"] = CASE_LIMITS[case["case_id"]]
                 manifest["case_seconds_scope"] = "upper_limit_confirmed_in_supervised_handoff"
                 manifest["shortwave_window"] = {"start_utc":START_UTC,"end_utc":END_UTC}
-            if case["case_id"] == STREAMED_BANK_CASE:
+            if case["case_id"] in STREAMED_CASES:
                 manifest["unselected_resident_plan_reference_only"] = manifest.pop("layered_background_budget")
                 manifest["fft_bank_max_live_q"] = 1
                 manifest["physical_fixed_refinement_full_bank_sweeps_per_pc"] = 2
+            if case["case_id"] == STREAMED_QREFINE_CASE:
+                manifest["qwise_candidate_full_bank_sweeps_per_pc_if_qualified"] = 1
+                manifest["qwise_startup_requires_both_paths_full_physical_P"] = True
         else:
             manifest["case_seconds"] = CASE_LIMITS[SELECTED_CASE]
             manifest["shortwave_window"] = {"start_utc":START_UTC,"end_utc":END_UTC}
@@ -286,7 +297,7 @@ def run_gate_cd_shortwave(input_path, *, dry_run=False):
     output = Path(os.environ["PSTDDM_WORKSTATION_OUTPUT"]).resolve(strict=True)
     handoff = validate_supervisor_handoff(loaded.source_path,case["case_id"],loaded.input_sha256,
                                          scope,output,parent_pid=os.getppid())
-    if case["case_id"] in (SELECTED_CASE,CONTINUATION_CASE,STREAMED_BANK_CASE):
+    if case["case_id"] in (SELECTED_CASE,*PHYSICAL_CONTINUATION_CASES):
         case_seconds = validate_handoff_window(handoff,case["case_id"])
         manifest["shortwave_window"] = handoff["shortwave_window"]
     else:
@@ -297,6 +308,20 @@ def run_gate_cd_shortwave(input_path, *, dry_run=False):
     resource_admit = _admission_callback(output,scope,runtime["preparation_cgroup"]["path"],started,
                                          task_cap=task_cap(),case_seconds=case_seconds)
     manifest.update(source_sha=handoff["source_sha"], numa_placement=placement, case_seconds=case_seconds)
+    if case["case_id"] == STREAMED_QREFINE_CASE:
+        from src.runners.gate_cd_physical_continuation import (
+            streamed_predecessor_fields,validate_streamed_predecessor_identity,
+        )
+
+        expected = validate_streamed_predecessor_identity(case,STREAMED_BANK_CASE)
+        live = streamed_predecessor_fields(scope/"runs",STREAMED_BANK_CASE)
+        mismatches = [name for name in expected if expected[name]!=live[name]]
+        if mismatches:
+            raise ValueError(f"Stopped streamed archive source differs: {', '.join(mismatches)}")
+        manifest["verified_streamed_predecessor"] = {
+            **live,"workflow_phase":"metadata_verified_payloads_rehashed_during_bank_reopen",
+            "predecessor_live_owner_reused":False,
+        }
     atomic_json(output/"run_manifest.json",manifest)
 
     def admit(stage, future_bytes, *, estimate_basis):
@@ -328,7 +353,7 @@ def run_gate_cd_shortwave(input_path, *, dry_run=False):
 
     initial_field = None
     initial_relative = None
-    if case["case_id"] in (CONTINUATION_CASE,STREAMED_BANK_CASE):
+    if case["case_id"] in PHYSICAL_CONTINUATION_CASES:
         from src.runners.gate_cd_physical_continuation import adopt_physical_field
 
         admit("shortwave_adopt_physical_initial_field", 2*16*space.size+(64<<20), estimate_basis={
@@ -368,12 +393,14 @@ def run_gate_cd_shortwave(input_path, *, dry_run=False):
     bank_root = None
     bank_identity = None
     bank_observer = None
-    if case["case_id"] == STREAMED_BANK_CASE:
+    if case["case_id"] in STREAMED_CASES:
+        from src.runners.gate_cd_physical_continuation import STREAMED_FACTOR_DIRECTORY
+
         cache_parent = scope/"factor_banks"
         cache_parent.mkdir(exist_ok=True)
         if cache_parent.resolve()!=cache_parent or not cache_parent.is_relative_to(scope):
             raise ValueError("Streamed factor cache root is outside the authorized scope")
-        bank_root = cache_parent/"gate_cd_z10_layered_exact_cartesian_fft_v1"
+        bank_root = cache_parent/STREAMED_FACTOR_DIRECTORY
         if bank_root.is_symlink() or bank_root.resolve().parent!=cache_parent:
             raise ValueError("Streamed factor bank path differs from its canonical scope")
         bank_identity = {
@@ -398,6 +425,7 @@ def run_gate_cd_shortwave(input_path, *, dry_run=False):
         initial_physical_field=initial_field, initial_residual_expected=initial_relative,
         max_steps=case.get("max_outer_steps",100),
         streamed_bank_root=bank_root,streamed_bank_identity=bank_identity,observe_streamed_bank=bank_observer,
+        qualify_streamed_qwise=case["case_id"] == STREAMED_QREFINE_CASE,
         observe_background_checks=(lambda record: atomic_json(output/"background_qualification.json", record))
         if case.get("background_refinement_steps") == 1 else None,
     )

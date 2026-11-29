@@ -18,6 +18,107 @@ CONTINUATION_FIELDS = (
 )
 
 
+STREAMED_FACTOR_DIRECTORY = "gate_cd_z10_layered_exact_cartesian_fft_v1"
+STREAMED_PREDECESSOR_FIELDS = (
+    "streamed_predecessor_case_id", "streamed_predecessor_source_sha",
+    "streamed_predecessor_input_sha256", "streamed_predecessor_supervision_sha256",
+    "streamed_predecessor_receipt_sha256", "streamed_predecessor_bank_descriptor_sha256",
+    "streamed_predecessor_bank_math_sha256", "streamed_predecessor_committed_q",
+    "streamed_predecessor_final_q_receipt_sha256",
+)
+
+
+def validate_streamed_predecessor_identity(document,previous_case):
+    fields = {key:document[key] for key in STREAMED_PREDECESSOR_FIELDS}
+    if fields["streamed_predecessor_case_id"]!=previous_case:
+        raise ValueError("Q-wise input does not name the frozen predecessor streamed case")
+    for key in STREAMED_PREDECESSOR_FIELDS:
+        if key.endswith(("_sha","_sha256")):
+            value = fields[key]
+            wanted = 40 if key.endswith("_sha") else 64
+            if not isinstance(value,str) or len(value)!=wanted or any(c not in "0123456789abcdef" for c in value):
+                raise ValueError(f"Malformed frozen archive predecessor digest {key}")
+    committed = fields["streamed_predecessor_committed_q"]
+    if type(committed) is not int or not 0<committed<1280:
+        raise ValueError("Q-wise continuation must bind a genuine partial predecessor bank")
+    return fields
+
+
+def streamed_predecessor_fields(runs_root,previous_case):
+    """Bind old stopped service and its retained numerical q prefix, not a live owner."""
+    from src.runners.gate_cd_shortwave_window import END_UTC, START_UTC
+
+    runs = runs_root.resolve(strict=True)
+    old = (runs/previous_case).resolve(strict=True)
+    if old.parent!=runs or old.name!=previous_case:
+        raise ValueError("Streamed predecessor output escaped its frozen run root")
+    bank_parent = runs.parent/"factor_banks"
+    bank = bank_parent/STREAMED_FACTOR_DIRECTORY
+    if bank_parent.resolve(strict=True)!=bank_parent or bank.resolve(strict=True)!=bank:
+        raise ValueError("Existing FFT bank does not use its canonical scope")
+    filenames = ("supervision.json","streamed_bank_receipt.json","run_manifest.json","runtime_receipt.json")
+    inventory = json.loads((old/"artifact_hashes.json").read_text())
+    names = {}
+    for name in filenames:
+        artifact = old/name
+        if artifact.resolve(strict=True)!=artifact:
+            raise ValueError(f"Streamed predecessor artifact is not canonical: {name}")
+        tracked = inventory[name]
+        digest = file_sha(artifact)
+        if tracked!={"bytes":artifact.stat().st_size,"sha256":digest}:
+            raise ValueError(f"Streamed predecessor artifact does not match its terminal inventory: {name}")
+        names[name] = digest
+    supervision = json.loads((old/"supervision.json").read_text())
+    old_run = json.loads((old/"run_manifest.json").read_text())
+    old_bank = json.loads((old/"streamed_bank_receipt.json").read_text())
+    actual_window = supervision["shortwave_window"]
+    if (supervision["case_id"]!=previous_case or supervision["status"]!="CONTROLLED_STOP"
+        or supervision["stop_reason"]!="controlled_stop:RuntimeError:host MemAvailable crossed 380 GiB reserve"
+        or supervision["returncode"]!=15 or supervision["remaining_descendants"]!=[]
+        or supervision["final_cgroup_swap_current_bytes"]!=0
+        or (actual_window["start_utc"],actual_window["end_utc"])!=(START_UTC,END_UTC)
+        or old_bank["stage"]!="setup" or old_bank["sweeps"]!=0
+        or old_bank["cache_directory"]!=str(bank)
+        or old_run["fft_factor_bank_directory"]!=str(bank)
+        or any(old_run[k]!=supervision[k] for k in ("case_id","source_sha","input_sha256","shortwave_window"))):
+        raise ValueError("Predecessor is not the terminal cleaned host-resource stop of this archived factor bank")
+    producer = {"case_id":previous_case,"source_sha":supervision["source_sha"],
+                "input_sha256":supervision["input_sha256"],"window":actual_window,
+                "runtime_receipt_sha256":names["runtime_receipt.json"]}
+    descriptor_path = bank/"identity.json"
+    if descriptor_path.resolve(strict=True)!=descriptor_path:
+        raise ValueError("FFT bank descriptor is outside the canonical directory")
+    descriptor = json.loads(descriptor_path.read_text())
+    if descriptor["producer"]!=producer or descriptor["identity_sha256"]!=old_bank["identity_sha256"]:
+        raise ValueError("Bank scientific or producer identity coalesces incompatible runs")
+    old_receipts = []
+    for path in sorted(bank.glob("q_*.json")):
+        receipt = json.loads(path.read_text())
+        if receipt["producer"]!=producer:
+            continue
+        q = divmod(len(old_receipts),128)
+        numerical = bank/f"q_{q[0]:04d}_{q[1]:04d}.npz"
+        if (path.resolve(strict=True)!=path or receipt["identity_sha256"]!=descriptor["identity_sha256"]
+                or receipt["q"]!=list(q) or receipt["filename"]!=numerical.name
+                or path!=numerical.with_suffix(".json") or numerical.resolve(strict=True)!=numerical
+                or numerical.stat().st_size!=receipt["bytes"]):
+            raise ValueError(f"Stopped predecessor q archive prefix differs at q={q}")
+        old_receipts.append(path)
+    if old_bank["ready_q"]>len(old_receipts) or not old_receipts:
+        raise ValueError("Retained q prefix is shorter than its last completed stage receipt")
+    return validate_streamed_predecessor_identity({
+        "streamed_predecessor_case_id":previous_case,
+        "streamed_predecessor_source_sha":producer["source_sha"],
+        "streamed_predecessor_input_sha256":producer["input_sha256"],
+        "streamed_predecessor_supervision_sha256":names["supervision.json"],
+        "streamed_predecessor_receipt_sha256":names["streamed_bank_receipt.json"],
+        "streamed_predecessor_bank_descriptor_sha256":file_sha(descriptor_path),
+        "streamed_predecessor_bank_math_sha256":descriptor["identity_sha256"],
+        "streamed_predecessor_committed_q":len(old_receipts),
+        "streamed_predecessor_final_q_receipt_sha256":file_sha(old_receipts[-1]),
+    },previous_case)
+
+
 def validate_continuation_identity(document, layered_case, selected_case):
     fields = {key:document[key] for key in CONTINUATION_FIELDS}
     kind = fields["initial_donor_kind"]

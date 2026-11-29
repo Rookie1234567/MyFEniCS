@@ -255,7 +255,12 @@ def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=Fals
                 background_refinement=False, observe_background_checks=None, observe_restart_field=None,
                 layer_keys=None, observe_incident_background=None,
                 initial_physical_field=None, initial_residual_expected=None, max_steps=100,
-                streamed_bank_root=None, streamed_bank_identity=None, observe_streamed_bank=None):
+                streamed_bank_root=None, streamed_bank_identity=None, observe_streamed_bank=None,
+                qualify_streamed_qwise=False):
+    if qualify_streamed_qwise and (streamed_bank_root is None or layer_keys is None
+                                   or not total_field or not background_refinement
+                                   or observe_background_checks is None):
+        raise ValueError("Q-wise qualification requires the streamed layered total-field comparison")
     stages = {}
     start = monotonic()
     report("Building Fourier-DtN blocks and the incident load")
@@ -349,6 +354,7 @@ def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=Fals
         "initial_solve_seconds": 0., "initial_solve_calls": 0,
         "correction_solve_seconds": 0., "correction_solve_calls": 0,
         "true_action_seconds": 0., "true_action_calls": 0,
+        "qwise_sweep_seconds": 0., "qwise_sweep_calls": 0,
     }
 
     def background_action(vector):
@@ -373,7 +379,27 @@ def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=Fals
     def correction_solve(vector):
         return background_solve(vector, is_correction=True)
 
+    use_qwise = False
+
+    def qwise_solve(vector,*,return_initial=False):
+        began = monotonic()
+        solution = inverse.solve_qwise(vector,return_initial=return_initial)
+        background_work["qwise_sweep_calls"] += 1
+        background_work["qwise_sweep_seconds"] += monotonic()-began
+        return solution
+
+    def start_background_qualification(vector):
+        if not qualify_streamed_qwise:
+            return background_solve(vector),None,None
+        baseline,trial = qwise_solve(vector,return_initial=True)
+        first_sweep = dict(inverse.last_qwise_sweep)
+        if first_sweep["complete_q"]!=q_count:
+            raise ArithmeticError("Q-wise qualification did not apply every frozen archive block")
+        return baseline,trial,first_sweep
+
     def inverse_for_all_rhs(vector):
+        if use_qwise:
+            return qwise_solve(vector)
         solution = background_solve(vector)
         if background_refinement:
             refine_background_once(solution, vector, background_action, correction_solve)
@@ -383,8 +409,10 @@ def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=Fals
         admit("fixed_background_refinement_workspace", 12*16*space.size, estimate_basis={
             "includes": "probe, original/refined residual audit, rank FFT and correction workspace",
         })
-    recovered = background_solve(probe)
+    recovered,random_trial,random_first_sweep = start_background_qualification(probe)
+    physical_started = monotonic()
     applied = background_action(recovered)
+    physical_middle_seconds = monotonic()-physical_started
     initial_background_error = relative_defect(applied, probe)
     background_receipt = {}
 
@@ -401,11 +429,54 @@ def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=Fals
             }
             observe_background_checks(background_receipt)
 
+    def compare_qwise(label,trial,reference,gate_rhs,legacy_error,first_sweep,
+                      legacy_correction_seconds,legacy_physical_middle_seconds,*,check_target=False):
+        began = monotonic()
+        finite = bool(np.isfinite(trial).all())
+        residual = gate_rhs-background_action(trial) if finite else None
+        rhs_norm = float(np.linalg.norm(gate_rhs))
+        absolute = float(np.linalg.norm(residual)) if residual is not None else None
+        relative = absolute/max(rhs_norm,1e-300) if absolute is not None else None
+        p_pass = relative is not None and np.isfinite(relative) and relative<=1e-10
+        true_p_elapsed = monotonic()-began
+        target = None
+        target_seconds = None
+        if check_target and p_pass:
+            started_target = monotonic()
+            target = relative_defect(action(trial),independently_apply(trial))
+            target_seconds = monotonic()-started_target
+        target_pass = not check_target or (target is not None and np.isfinite(target) and target<=1e-11)
+        difference = relative_defect(trial,reference) if finite else None
+        row = {
+            "qwise_first_archive_sweep":first_sweep,
+            "legacy_same_factor_second_sweep_seconds":legacy_correction_seconds,
+            "legacy_full_physical_between_sweeps_seconds":legacy_physical_middle_seconds,
+            "legacy_full_P_residual_relative":legacy_error if np.isfinite(legacy_error) else None,
+            "qwise_full_P_residual_relative":relative if relative is not None and np.isfinite(relative) else None,
+            "qwise_full_P_residual_absolute":absolute if absolute is not None and np.isfinite(absolute) else None,
+            "original_full_rhs_norm":rhs_norm,
+            "qwise_full_physical_P_parent_seconds":true_p_elapsed,
+            "qwise_independent_target_action_defect":target if target is not None and np.isfinite(target) else None,
+            "qwise_independent_target_action_seconds":target_seconds,
+            "qwise_to_legacy_coefficient_difference":difference if difference is not None and np.isfinite(difference) else None,
+            "qwise_P_gate_pass":bool(p_pass),"qwise_target_gate_pass_when_applicable":bool(target_pass),
+            "qwise_qualified_on_this_rhs":bool(p_pass and target_pass),
+            "background_work_snapshot":dict(background_work),
+        }
+        background_receipt.setdefault("qwise_comparison",{})[label] = row
+        observe_background_checks(background_receipt)
+        report(f"Q-wise full physical P {label} residual "
+               + (f"{relative:.9e}" if relative is not None else "NONFINITE")
+               + f" legacy={legacy_error:.9e} qualified={row['qwise_qualified_on_this_rhs']}")
+        return row,residual
+
     background_error = initial_background_error
+    random_qwise = None
     if background_refinement:
         initial_residual = probe-applied
         record_background("before_fixed_correction", initial_background_error, initial_residual, probe, start)
         report(f"Uncorrected FFT background true residual {initial_background_error:.9e}")
+        correction_before = background_work["correction_solve_seconds"]
         refine_background_once(recovered, probe, background_action, correction_solve,
                                residual=initial_residual)
         del initial_residual
@@ -414,6 +485,14 @@ def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=Fals
         record_background("after_fixed_correction", background_error, probe-applied, probe, start)
 
     original_action_error = relative_defect(action(recovered), independently_apply(recovered))
+    if qualify_streamed_qwise:
+        random_qwise,trial_residual = compare_qwise(
+            "random_probe",random_trial,recovered,probe,background_error,random_first_sweep,
+            background_work["correction_solve_seconds"]-correction_before,
+            physical_middle_seconds,check_target=True,
+        )
+        del trial_residual
+    del random_trial
     stages["independent_checks"] = monotonic()-start
     if observe_background_checks is not None:
         background_receipt["independent_target_action_defect"] = (
@@ -427,6 +506,7 @@ def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=Fals
     del probe, recovered, applied
 
     incident_background_error = None
+    legacy_incident_error = None
     if layer_keys is not None:
         if not total_field or not background_refinement or observe_background_checks is None:
             raise ValueError("The layered route requires saved full-space incident correction evidence")
@@ -435,11 +515,14 @@ def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=Fals
         admit("layered_full_incident_background_gate", 12*16*space.size, estimate_basis={
             "includes": "nontruncated physical RHS, both residuals, all-q rankings and live bank",
         })
-        field = background_solve(rhs)
+        field,incident_trial,incident_first_sweep = start_background_qualification(rhs)
+        physical_started = monotonic()
         applied = background_action(field)
+        physical_middle_seconds = monotonic()-physical_started
         raw_error = relative_defect(applied, rhs)
         raw_residual = rhs-applied
         record_background("incident_before_fixed_correction", raw_error, raw_residual, rhs, started_incident)
+        correction_before = background_work["correction_solve_seconds"]
         refine_background_once(field, rhs, background_action, correction_solve, residual=raw_residual)
         del raw_residual
         applied = background_action(field)
@@ -447,13 +530,45 @@ def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=Fals
         corrected_residual = rhs-applied
         record_background("incident_after_fixed_correction", incident_background_error, corrected_residual,
                           rhs, started_incident)
+        legacy_incident_error = incident_background_error
+        legacy_pass = bool(np.isfinite(legacy_incident_error) and legacy_incident_error<=1e-10)
+        if qualify_streamed_qwise:
+            incident_qwise,trial_residual = compare_qwise(
+                "full_incident",incident_trial,field,rhs,legacy_incident_error,incident_first_sweep,
+                background_work["correction_solve_seconds"]-correction_before,physical_middle_seconds,
+            )
+            compared = (random_qwise,incident_qwise)
+            qwise_increment = sum(row["qwise_first_archive_sweep"]["projected_P_seconds"]
+                                  + row["qwise_first_archive_sweep"]["correction_solve_seconds"]
+                                  for row in compared)
+            legacy_increment = sum(row["legacy_full_physical_between_sweeps_seconds"]
+                                   + row["legacy_same_factor_second_sweep_seconds"] for row in compared)
+            numerical_qualification = all(row["qwise_qualified_on_this_rhs"] for row in compared)
+            qwise_faster = qwise_increment<legacy_increment
+            use_qwise = bool(legacy_pass and numerical_qualification and qwise_faster)
+            background_receipt["qwise_selection"] = {
+                "selected":use_qwise,"both_candidate_numerical_checks_pass":numerical_qualification,
+                "legacy_full_P_gates_pass":legacy_pass,"candidate_increment_faster":qwise_faster,
+                "qwise_projection_and_second_local_solve_seconds":qwise_increment,
+                "legacy_middle_physical_P_and_second_archive_sweep_seconds":legacy_increment,
+                "timing_scope":"sum of nonoverlapping incremental work for random and incident RHS",
+                "strategy":("single_archive_sweep_same_q_fixed_correction" if use_qwise
+                            else "legacy_two_sweeps_physical_fixed_correction" if legacy_pass
+                            else "blocked_by_legacy_physical_background_gate"),
+            }
+            observe_background_checks(background_receipt)
+            if use_qwise:
+                field,corrected_residual = incident_trial,trial_residual
+                incident_background_error = incident_qwise["qwise_full_P_residual_relative"]
+            del trial_residual
+        del incident_trial
         if observe_incident_background is not None:
             observe_incident_background(field, corrected_residual, float(np.linalg.norm(rhs)),
                                         incident_background_error)
         del corrected_residual
         stages["full_incident_background_gate"] = monotonic()-started_incident
         report(f"Full incident FFT background true residual {incident_background_error:.9e}")
-        if not np.isfinite(incident_background_error) or incident_background_error > 1e-10:
+        if not legacy_pass:
             raise ArithmeticError("Layered full incident background residual exceeded 1e-10")
         del field, applied
 
@@ -573,6 +688,9 @@ def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=Fals
         "background_inverse_true_residual": background_error,
         "uncorrected_background_inverse_true_residual": initial_background_error,
         "full_incident_background_inverse_true_residual": incident_background_error,
+        "legacy_full_incident_background_inverse_true_residual": legacy_incident_error,
+        "qwise_fixed_correction_requested":qualify_streamed_qwise,
+        "qwise_fixed_correction_selected":use_qwise,
         "fixed_background_refinement_steps": int(background_refinement),
         "background_inverse_child_work": background_work,
         "scipy_gmres_info": int(info),

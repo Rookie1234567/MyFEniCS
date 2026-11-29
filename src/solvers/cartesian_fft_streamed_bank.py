@@ -203,6 +203,8 @@ class StreamedFFTBackgroundInverse:
     def __init__(self,space,dtn,keys,root,*,admit,report,consumer_identity,read_only=False,
                  publish_receipt=None):
         self.space = space
+        self.dtn = dtn
+        self.keys = keys
         self.root = Path(root)
         self.admit = admit
         self.report = report
@@ -224,6 +226,10 @@ class StreamedFFTBackgroundInverse:
         self.sweep_seconds = 0.
         self.q_read_seconds = 0.
         self.q_solve_seconds = 0.
+        self.q_projection_seconds = 0.
+        self.q_correction_solve_seconds = 0.
+        self.qwise_sweeps = 0
+        self.last_qwise_sweep = None
         self.q_logical_read_bytes = 0
         self.largest_sample = {}
         self.wall_build = 0.
@@ -437,33 +443,77 @@ class StreamedFFTBackgroundInverse:
         return self.layout.unpack(arrays)
 
     def solve(self,rhs):
+        return self._apply(rhs,correct_in_q=False,return_initial=False)
+
+    def solve_qwise(self,rhs,*,return_initial=False):
+        """Solve then correct against the same uncondensed P in each decoded q."""
+        return self._apply(rhs,correct_in_q=True,return_initial=return_initial)
+
+    def _apply(self,rhs,*,correct_in_q,return_initial):
+        if correct_in_q:
+            from .cartesian_selected_sector_correction import selected_projected_background_action
+
         started = monotonic()
-        self.admit("streamed_fft_single_sweep", self.local_bound+6*16*self.space.size,estimate_basis={
-            "one_resident_q":True,"logical_sequential_read_bytes":self.file_bytes,
-            "sweep":self.sweep_count+1,"includes":"FFT vectors and a single decoded q factor"})
+        workspace_vectors = 8 if return_initial else 6
+        self.admit("streamed_fft_single_sweep",self.local_bound+workspace_vectors*16*self.space.size,
+                   estimate_basis={"one_resident_q":True,"logical_sequential_read_bytes":self.file_bytes,
+                                   "sweep":self.sweep_count+1,"same_q_correction":correct_in_q,
+                                   "emit_uncorrected_solution":return_initial,
+                                   "includes":"FFT vectors and a single decoded q factor"})
         sectors = self.space.to_sectors(rhs)
+        initial = np.empty_like(sectors) if return_initial else None
         self.sweep_count += 1
+        if correct_in_q:
+            self.qwise_sweeps += 1
+        counters = {"complete_q":0,"logical_bytes":0,"read_decode_seconds":0.,"initial_solve_seconds":0.,
+                    "projected_P_seconds":0.,"correction_solve_seconds":0.}
         try:
             for index,q in enumerate(self.entries,1):
                 began = monotonic()
                 block = self._read_pack(q)
                 loaded = monotonic()
-                sectors[q] = block.solve(sectors[q])
+                raw = block.solve(sectors[q])
                 solved = monotonic()
-                del block
+                if initial is not None:
+                    initial[q] = raw
+                if correct_in_q:
+                    operator = selected_projected_background_action(self.space,self.dtn,q,self.keys)
+                    residual = sectors[q]-operator(raw)
+                    projected = monotonic()
+                    raw += block.solve(residual)
+                    corrected = monotonic()
+                    del operator,residual
+                    self.q_projection_seconds += projected-solved
+                    self.q_correction_solve_seconds += corrected-projected
+                    counters["projected_P_seconds"] += projected-solved
+                    counters["correction_solve_seconds"] += corrected-projected
+                sectors[q] = raw
+                del block,raw
                 self._advise(self.entries[q]["path"])
+                block_bytes = self.entries[q]["stat"][1]
                 self.q_read_seconds += loaded-began
                 self.q_solve_seconds += solved-loaded
-                self.q_logical_read_bytes += self.entries[q]["stat"][1]
+                self.q_logical_read_bytes += block_bytes
+                counters["complete_q"] = index
+                counters["logical_bytes"] += block_bytes
+                counters["read_decode_seconds"] += loaded-began
+                counters["initial_solve_seconds"] += solved-loaded
                 if index%32==0 or index==self.space.nsectors:
                     self._sample()
                 if index==1 or index%64==0 or index==self.space.nsectors:
                     self.report(f"Streamed FFT sweep {self.sweep_count} q={q} applied "
-                                f"({index}/{self.space.nsectors})")
+                                f"({index}/{self.space.nsectors}) qwise_correction={correct_in_q}")
                     self._publish("sweep_in_progress")
-            return self.space.from_sectors(sectors)
+            result = self.space.from_sectors(sectors)
+            if initial is not None:
+                return self.space.from_sectors(initial),result
+            return result
         finally:
-            self.sweep_seconds += monotonic()-started
+            elapsed = monotonic()-started
+            self.sweep_seconds += elapsed
+            if correct_in_q:
+                self.last_qwise_sweep = {"sweep":self.sweep_count,"parent_seconds":elapsed,
+                                         "uncorrected_output_emitted":return_initial,**counters}
             self._publish("sweep_closed")
 
     def evidence(self):
@@ -490,6 +540,10 @@ class StreamedFFTBackgroundInverse:
             "payload_bytes_per_q":self.layout.payload_bytes,"max_live_factor_q":1,
             "sweeps":self.sweep_count,"sweeps_parent_seconds":self.sweep_seconds,
             "logical_pack_read_bytes":self.q_logical_read_bytes,"q_read_decode_seconds":self.q_read_seconds,
-            "q_solve_seconds":self.q_solve_seconds,"file_cache_advice_accepted":self.cache_advice_success,
+            "q_solve_seconds":self.q_solve_seconds,"qwise_sweeps":self.qwise_sweeps,
+            "qwise_projection_seconds":self.q_projection_seconds,
+            "qwise_correction_solve_seconds":self.q_correction_solve_seconds,
+            "last_qwise_sweep":self.last_qwise_sweep,
+            "file_cache_advice_accepted":self.cache_advice_success,
             "file_cache_advice_calls":self.cache_advice_total,"actual_cache_and_memory_high_samples":self.largest_sample,
         }

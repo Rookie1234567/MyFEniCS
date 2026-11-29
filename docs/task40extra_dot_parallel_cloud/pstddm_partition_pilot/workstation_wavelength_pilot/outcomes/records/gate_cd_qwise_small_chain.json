@@ -1,0 +1,103 @@
+{
+  "scope": "local actual production solver branch, four q, separate independent original residuals, no formal PDE",
+  "full_probe_random_and_incident": {
+    "random_probe": {
+      "qwise_first_archive_sweep": {
+        "sweep": 1,
+        "parent_seconds": 0.017291784984990954,
+        "uncorrected_output_emitted": true,
+        "complete_q": 4,
+        "logical_bytes": 326256,
+        "read_decode_seconds": 0.008220576215535402,
+        "initial_solve_seconds": 0.0005750348791480064,
+        "projected_P_seconds": 0.007527268026024103,
+        "correction_solve_seconds": 0.0004288570489734411
+      },
+      "legacy_same_factor_second_sweep_seconds": 0.008878930006176233,
+      "legacy_full_physical_between_sweeps_seconds": 0.0024709650315344334,
+      "legacy_full_P_residual_relative": 1.112750696533639e-15,
+      "qwise_full_P_residual_relative": 2.142827622901342e-15,
+      "qwise_full_P_residual_absolute": 6.359455640413452e-14,
+      "original_full_rhs_norm": 29.67786849696705,
+      "qwise_full_physical_P_parent_seconds": 0.0029739029705524445,
+      "qwise_independent_target_action_defect": 1.361245958216688e-14,
+      "qwise_independent_target_action_seconds": 0.08181199105456471,
+      "qwise_to_legacy_coefficient_difference": 1.0590118702501723e-15,
+      "qwise_P_gate_pass": true,
+      "qwise_target_gate_pass_when_applicable": true,
+      "qwise_qualified_on_this_rhs": true,
+      "background_work_snapshot": {
+        "initial_solve_seconds": 0.0,
+        "initial_solve_calls": 0,
+        "correction_solve_seconds": 0.008878930006176233,
+        "correction_solve_calls": 1,
+        "true_action_seconds": 0.00787846907041967,
+        "true_action_calls": 3,
+        "qwise_sweep_seconds": 0.017579257022589445,
+        "qwise_sweep_calls": 1
+      }
+    },
+    "full_incident": {
+      "qwise_first_archive_sweep": {
+        "sweep": 3,
+        "parent_seconds": 0.02178725111298263,
+        "uncorrected_output_emitted": true,
+        "complete_q": 4,
+        "logical_bytes": 326256,
+        "read_decode_seconds": 0.010756199713796377,
+        "initial_solve_seconds": 0.0007274991367012262,
+        "projected_P_seconds": 0.009021270787343383,
+        "correction_solve_seconds": 0.0006869209464639425
+      },
+      "legacy_same_factor_second_sweep_seconds": 0.010418750112876296,
+      "legacy_full_physical_between_sweeps_seconds": 0.0027619069442152977,
+      "legacy_full_P_residual_relative": 8.893793500723896e-16,
+      "qwise_full_P_residual_relative": 1.3253601742693305e-15,
+      "qwise_full_P_residual_absolute": 2.1806009075233962e-15,
+      "original_full_rhs_norm": 1.6452892955875629,
+      "qwise_full_physical_P_parent_seconds": 0.0025286409072577953,
+      "qwise_independent_target_action_defect": null,
+      "qwise_independent_target_action_seconds": null,
+      "qwise_to_legacy_coefficient_difference": 7.126767465722417e-16,
+      "qwise_P_gate_pass": true,
+      "qwise_target_gate_pass_when_applicable": true,
+      "qwise_qualified_on_this_rhs": true,
+      "background_work_snapshot": {
+        "initial_solve_seconds": 0.0,
+        "initial_solve_calls": 0,
+        "correction_solve_seconds": 0.01929768011905253,
+        "correction_solve_calls": 2,
+        "true_action_seconds": 0.01571476925164461,
+        "true_action_calls": 6,
+        "qwise_sweep_seconds": 0.039378306828439236,
+        "qwise_sweep_calls": 2
+      }
+    }
+  },
+  "selection": {
+    "selected": true,
+    "both_candidate_numerical_checks_pass": true,
+    "legacy_full_P_gates_pass": true,
+    "candidate_increment_faster": true,
+    "qwise_projection_and_second_local_solve_seconds": 0.01766431680880487,
+    "legacy_middle_physical_P_and_second_archive_sweep_seconds": 0.02453055209480226,
+    "timing_scope": "sum of nonoverlapping incremental work for random and incident RHS",
+    "strategy": "single_archive_sweep_same_q_fixed_correction"
+  },
+  "candidate_original_residual": 6.567083392468366e-11,
+  "compared_full_field_defect": 8.271304078470294e-16,
+  "candidate_sweeps": 10,
+  "candidate_qwise_sweeps": 8,
+  "fallback_selection": {
+    "selected": false,
+    "both_candidate_numerical_checks_pass": false,
+    "legacy_full_P_gates_pass": true,
+    "candidate_increment_faster": true,
+    "qwise_projection_and_second_local_solve_seconds": 0.015218303073197603,
+    "legacy_middle_physical_P_and_second_archive_sweep_seconds": 0.025927488692104816,
+    "timing_scope": "sum of nonoverlapping incremental work for random and incident RHS",
+    "strategy": "legacy_two_sweeps_physical_fixed_correction"
+  },
+  "fallback_numerical_pass": true,
+  "legacy_gate_failure_rejected": true
+}
