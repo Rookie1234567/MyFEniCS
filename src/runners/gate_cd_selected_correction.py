@@ -64,6 +64,35 @@ def open_checkpoint(runs_root, case, manifest):
     return field, receipt
 
 
+
+def save_selected_basis_pair(output, q, direction, image, admit):
+    """Persist the exact physical search basis and computed original-A image."""
+    started = monotonic()
+    payload = direction.nbytes + image.nbytes
+    reserve = 32 << 20
+    if shutil.disk_usage(output).free < DISK_RESERVE_BYTES+payload+reserve:
+        raise OSError("Selected direction pair would cross the configured disk reserve")
+    admit("selected_q_basis_pair_snapshot",payload+reserve,estimate_basis={
+        "selected_q":q,"payload_bytes":payload,
+        "includes":"new Z and W=A Z file pages, including dirty pages counted in cgroup",
+    })
+    buffers = (("Z","physical_search_direction",direction),("W","full_original_A_Z",image))
+    records = {}
+    for label, meaning, buffer in buffers:
+        path = output/f"basis_q{q[0]:03d}_{q[1]:03d}_{label}.npy"
+        temporary = path.with_suffix(".partial.npy")
+        if path.exists():
+            raise FileExistsError(path)
+        with temporary.open("xb") as stream:
+            np.save(stream,buffer,allow_pickle=False)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary,path)
+        records[label] = {"filename":path.name,"role":meaning,"bytes":path.stat().st_size,
+                          "sha256":file_sha(path),"shape":list(buffer.shape),"dtype":str(buffer.dtype)}
+    return {"q":list(q),"files":records,"payload_bytes":payload,
+            "write_sync_and_hash_seconds":monotonic()-started}
+
 def save_selected_arrays(output, field, residual, admit):
     payload = field.nbytes+residual.nbytes
     workspace = payload+(32<<20)
@@ -117,16 +146,42 @@ def run_selected_correction(space,cfg,modes,keys,case,manifest,scope,output,admi
     def production(v):
         return space.volume_apply(v)+dtn.apply_explicit_modes(v)
 
+    basis_pairs = []
+    basis_path = output/"selected_q_direction_basis.json"
+
+    def write_basis_manifest(*, complete):
+        atomic_json(basis_path, {
+            **evidence_identity, "schema":"gate_cd_selected_q_direction_basis.v1",
+            "selected_q_order":[[0,0],[1,0],[space.shape[0]-1,0]],
+            "coefficient_order":"original_global_Cartesian_Nedelec_complex128",
+            "n_rows":space.size, "requires_independent_W_equals_A_Z_check_before_reuse":True,
+            "complete":complete, "pairs":basis_pairs,
+        })
+
+    def store_direction(q,direction,image):
+        receipt = save_selected_basis_pair(output,q,direction,image,admit)
+        basis_pairs.append(receipt)
+        write_basis_manifest(complete=False)
+        return receipt
+
     result,field,residual = compute_selected_correction(
         space,dtn,keys,donor,rhs,production,native,admit=admit,
         report=lambda message: print(message,flush=True),store_evidence=save_evidence,
         checkpoint_expected=(witness["original_rhs_norm"],witness["true_relative_residual"]),
+        store_direction=store_direction,
     )
     began = monotonic()
+    write_basis_manifest(complete=len(basis_pairs)==3)
     arrays = save_selected_arrays(output,field,residual,admit)
     improved = result["status"]=="FINITE_INDEPENDENT_IMPROVEMENT"
     summary = {**evidence_identity,**result,**arrays,
                "status":"GATE_CD_SELECTED_Q_DIAGNOSTIC_IMPROVED" if improved else "GATE_CD_SELECTED_Q_DIAGNOSTIC_FAIL",
+               "direction_basis_complete":len(basis_pairs)==3,
+               "direction_basis_manifest":basis_path.name,
+               "direction_basis_manifest_sha256":file_sha(basis_path),
+               "direction_basis_pair_count":len(basis_pairs),
+               "direction_basis_sync_and_hash_seconds":sum(p["write_sync_and_hash_seconds"] for p in basis_pairs),
+               "direction_basis_bytes":sum(a["bytes"] for p in basis_pairs for a in p["files"].values()),
                "snapshot_seconds":monotonic()-began,"selected_consumer_elapsed_seconds":monotonic()-started,
                "official_result":False, "completed_physical_pde":False}
     atomic_json(output/"run_summary.json",summary)

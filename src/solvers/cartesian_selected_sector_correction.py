@@ -60,7 +60,7 @@ def selected_projected_background_action(space, dtn, q, keys):
 
 
 def compute_selected_correction(
-    space, dtn, keys, donor, rhs, apply_target, audit_target, *, admit, report, store_evidence, checkpoint_expected=None,
+    space, dtn, keys, donor, rhs, apply_target, audit_target, *, admit, report, store_evidence, checkpoint_expected=None, store_direction=None,
 ):
     """Improve a saved physical iterate while keeping the entire original residual in the fit."""
     counts = space.shape[:2]
@@ -148,6 +148,8 @@ def compute_selected_correction(
         entry.update({"image_norm":float(np.linalg.norm(image)),
                       "direction_norm":float(np.linalg.norm(direction)),
                       "lift_and_original_a_seconds":monotonic()-checked})
+        if store_direction is not None:
+            entry["saved_basis_pair"] = store_direction(q,direction,image)
         store_evidence(evidence)
         report(f"Selected q={q} passed projected background ({corrected:.9e}); original A direction saved in basis")
         directions.append(direction)
