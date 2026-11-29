@@ -7,6 +7,7 @@ does not establish mesh, modal, or target-scale physical convergence.
 from __future__ import annotations
 
 import gc
+import os
 import json
 from pathlib import Path
 from time import perf_counter
@@ -36,6 +37,9 @@ def flexible_gmres(matrix, rhs, precondition, initial, *, restart=30, max_iterat
     scale = max(float(np.linalg.norm(rhs)), np.finfo(float).tiny)
     residual = rhs-matrix@x
     history = [{'iteration': 0, 'true_residual': float(np.linalg.norm(residual)/scale)}]
+    report_progress = os.environ.get("PSTDDM_LOG_CONDENSED_FGMRES") == "1"
+    if report_progress:
+        print("PSTDDM condensed FGMRES", json.dumps(history[-1]), flush=True)
     start = perf_counter()
     pc_seconds = 0.0
     iterations = 0
@@ -80,6 +84,8 @@ def flexible_gmres(matrix, rhs, precondition, initial, *, restart=30, max_iterat
             if not np.isfinite(relative):
                 raise FloatingPointError('nonfinite original-system FGMRES residual')
             history.append({'iteration': iterations, 'true_residual': relative})
+            if report_progress:
+                print("PSTDDM condensed FGMRES", json.dumps(history[-1]), flush=True)
             if relative <= tolerance:
                 reason = 'converged'
                 break

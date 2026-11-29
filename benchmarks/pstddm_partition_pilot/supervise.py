@@ -252,7 +252,7 @@ def _workstation_prepare_case_output(output,runtime,identity):
     return identity
 
 
-def _workstation_limits(profile, model):
+def _workstation_limits(profile, model, case_id=None):
     """Explicit opt-in budgets; the historical p2 contract is unchanged."""
     profiles = {
         'workstation': ('pstddm_stationary_workstation_pilot', 8_000_000_000, 1800,
@@ -263,6 +263,9 @@ def _workstation_limits(profile, model):
     if profile not in profiles or model != profiles[profile][0]:
         raise ValueError('workstation profile/model mismatch')
     _, cap, case_seconds, ledger_name = profiles[profile]
+    if profile == "workstation-p6":
+        from src.runners.pstddm_p6_convergence import task_cap_for_case_id
+        cap = task_cap_for_case_id(case_id)
     return cap, case_seconds, ledger_name
 
 
@@ -325,6 +328,17 @@ def _seed_p6_retry_jit_cache(output, document, runtime, source_hashes, disk_floo
             'reason': 'fixed-p-direct-incident-quadrature-guard-only/619e6d',
         },
     }
+    if document['case_id'] == 'p6_h10_pstddm_diagnostic_13p5_retry1':
+        reviewed_nonform_source_pairs['src/runners/pstddm_workstation_case.py'] = {
+            'old_sha256': 'd94db59660219f487cc8ed1b131f819dec38f5bb22b3cdbc22506bf1de008d43',
+            'new_sha256': 'b9c472ee531450880d66626a1b1948242ca4192a246941ac5b4a84ebe0ad7169',
+            'reason': 'register effective cgroup cap; no form change',
+        }
+        reviewed_nonform_source_pairs['src/solvers/pstddm_comparison.py'] = {
+            'old_sha256': 'a484bdcc0b8938d96e995fc0c77c267e4769c985a52ccdf9135a60886e0da4f8',
+            'new_sha256': '3bdc05b1eeb7a1c09221623c58a18b43d637a72efacaaa1e4c2df642a7898c12',
+            'reason': 'log existing condensed FGMRES history; no form or integration change',
+        }
     reviewed_source_changes = []
     for path, digest in identity['source_hashes'].items():
         if (path.startswith('src/') and not path.startswith('src/test/')
@@ -387,7 +401,7 @@ def _workstation_profile_main(argv=None):
     if subprocess.check_output(['git','ls-files','--others','--exclude-standard'],cwd=ROOT,text=True).strip():
         raise RuntimeError('workstation run requires frozen tracked source and inputs')
     with input_path.open('rb') as stream:document=tomllib.load(stream)
-    tree_limit,case_seconds,ledger_name=_workstation_limits(args.profile,document.get('model'))
+    tree_limit,case_seconds,ledger_name=_workstation_limits(args.profile,document.get('model'),document.get('case_id'))
     disk_floor=_workstation_disk_floor(args.profile)
     host_reserve=_workstation_host_reserve(args.profile)
     case_id=str(document.get('case_id',''))
@@ -447,6 +461,8 @@ def _workstation_profile_main(argv=None):
             'PSTDDM_WORKSTATION_SCOPE_ROOT':str(scope),'PSTDDM_WORKSTATION_OUTPUT':str(output),
             'TMPDIR':str(output/'tmp'),'TMP':str(output/'tmp'),'TEMP':str(output/'tmp'),
             'XDG_CACHE_HOME':str(output/'cache')})
+        if case_id == 'p6_h10_pstddm_diagnostic_13p5_retry1':
+            env['PSTDDM_LOG_CONDENSED_FGMRES'] = '1'
         command=[str(Path(sys.executable).absolute()),'-I','-B',str(ROOT/'scripts/run_case.py'),str(input_path)]
         start=case_started;samples=[];reason=None;process=None
         with (output/'stdout.log').open('wb') as stdout,(output/'stderr.log').open('wb') as stderr:

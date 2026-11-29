@@ -23,6 +23,17 @@ ENERGY_CLOSURE_TOLERANCE = 1.0e-5
 EXPECTED_MODE_COUNT = 612
 ITERATIVE_MODE = "pstddm_iterative_diagnostic"
 ITERATIVE_CASE_ID = "p6_h10_pstddm_diagnostic_13p5"
+ITERATIVE_100GB_CASE_ID = ITERATIVE_CASE_ID + "_retry1"
+ITERATIVE_100GB_REQUEST = 100_000_000_000
+
+
+def task_cap_for_case_id(case_id: str) -> int:
+    if case_id == ITERATIVE_100GB_CASE_ID:
+        page_size = os.sysconf("SC_PAGE_SIZE")
+        return ITERATIVE_100GB_REQUEST // page_size * page_size
+    return TASK_CAP_BYTES
+
+
 DIRECT_RETRY5_CASE_ID = "p6_h10_direct_13p5_retry5"
 DIRECT_RETRY5_EVIDENCE_SHA256 = "2ae270fc08e27e8999d99678cf76163b92d87cd691781f4de668232dfefee9df"
 DIRECT_RETRY5_REFERENCE = {
@@ -92,7 +103,7 @@ def _validate_iterative_case(document: Mapping[str, Any]) -> dict[str, Any]:
     if set(document) != _INPUT_KEYS:
         raise ValueError(f"p6 iterative input keys differ: {sorted(set(document) ^ _INPUT_KEYS)}")
     case = dict(document)
-    if case["mode"] != ITERATIVE_MODE or case["case_id"] != ITERATIVE_CASE_ID:
+    if case["mode"] != ITERATIVE_MODE or case["case_id"] not in (ITERATIVE_CASE_ID, ITERATIVE_100GB_CASE_ID):
         raise ValueError("the p6 PSTDDM diagnostic accepts only its exact case ID and mode")
     if float(case["h_nm"]) != 10.0:
         raise ValueError("the p6 PSTDDM diagnostic is frozen to h=10 nm")
@@ -111,7 +122,7 @@ def _validate_iterative_case(document: Mapping[str, Any]) -> dict[str, Any]:
     validated = _validate_case(direct_identity)
     return {
         **validated,
-        "case_id": ITERATIVE_CASE_ID,
+        "case_id": case["case_id"],
         "mode": ITERATIVE_MODE,
         "full_residual_tolerance": ITERATIVE_FULL_RESIDUAL_TOLERANCE,
     }
@@ -756,7 +767,7 @@ def qualified_mumps_compiler_command():
     return (str(compiler), '--sysroot='+str(sysroot), '-pthread')
 
 
-def _admission_callback(output: Path, scope_root: Path, preparation_cgroup: str, started: float):
+def _admission_callback(output: Path, scope_root: Path, preparation_cgroup: str, started: float, *, task_cap: int = TASK_CAP_BYTES):
     from src.common.strict_json import atomic_json
     from src.runners.pstddm_workstation_case import validate_workstation_cgroup
     from benchmarks.pstddm_partition_pilot.supervise import _workstation_cgroup
@@ -781,7 +792,7 @@ def _admission_callback(output: Path, scope_root: Path, preparation_cgroup: str,
             "margin_bytes": STAGING_RESERVE_BYTES,
             "system": {"available": int(available)},
             "available_floor_bytes": HOST_RESERVE_BYTES,
-            "mumps_task_limit_bytes": TASK_CAP_BYTES,
+            "mumps_task_limit_bytes": task_cap,
             "future_co_resident_reserve_bytes": 4 << 30,
             "disk_free_bytes": int(disk_free),
             "disk_reserve_bytes": DISK_RESERVE_BYTES,
@@ -793,7 +804,7 @@ def _admission_callback(output: Path, scope_root: Path, preparation_cgroup: str,
         validate_workstation_cgroup(
             str(active_path), facts, preparation_cgroup,
             reserve_bytes=STAGING_RESERVE_BYTES, future_bytes=int(future_bytes),
-            tree_limit_bytes=TASK_CAP_BYTES,
+            tree_limit_bytes=task_cap,
         )
         if available - int(future_bytes) - STAGING_RESERVE_BYTES < HOST_RESERVE_BYTES:
             raise MemoryError("future allocation would cross the 380 GiB host reserve")
@@ -842,6 +853,7 @@ def _run_p6_convergence_case(input_path: str | Path, dry_run: bool = False) -> d
     loaded = load_dat_input(input_path)
     iterative = loaded.document.get("mode") == ITERATIVE_MODE
     case = _validate_iterative_case(loaded.document) if iterative else _validate_case(loaded.document)
+    task_cap = task_cap_for_case_id(case["case_id"])
     material = derive_si_optical_identity(float(case["wavelength_nm"]))
     cfg = build_p6_config(case, material)
     modes = _mode_inventory(cfg)
@@ -875,7 +887,7 @@ def _run_p6_convergence_case(input_path: str | Path, dry_run: bool = False) -> d
         qualified_native_runtime_receipt,
         validate_supervisor_handoff,
     )
-    validate_supervisor_handoff(
+    handoff = validate_supervisor_handoff(
         loaded.source_path, str(case["case_id"]), loaded.input_sha256,
         scope_root, output, parent_pid=os.getppid(),
     )
@@ -886,8 +898,8 @@ def _run_p6_convergence_case(input_path: str | Path, dry_run: bool = False) -> d
     active_path, facts = _workstation_cgroup()
     if str(active_path) != runtime["active_cgroup_path"]:
         raise RuntimeError("active cgroup differs from the qualified runtime receipt")
-    if int(facts["memory_max_bytes"]) != TASK_CAP_BYTES or int(facts["swap_max_bytes"]) != 0:
-        raise RuntimeError("workstation-p6 cgroup must be 64 GiB with swap disabled")
+    if int(facts["memory_max_bytes"]) != task_cap or int(facts["swap_max_bytes"]) != 0:
+        raise RuntimeError(f"workstation-p6 requires memory.max={task_cap} and swap.max=0")
     if shutil.disk_usage(scope_root).free < DISK_RESERVE_BYTES:
         raise OSError("less than 380 GB remains before p6 case start")
 
@@ -938,7 +950,7 @@ def _run_p6_convergence_case(input_path: str | Path, dry_run: bool = False) -> d
         ),
         "energy_closure_tolerance": ENERGY_CLOSURE_TOLERANCE,
         "resource_limits": {
-            "task_cap_bytes": TASK_CAP_BYTES, "host_reserve_bytes": HOST_RESERVE_BYTES,
+            "task_cap_bytes": task_cap, "host_reserve_bytes": HOST_RESERVE_BYTES,
             "disk_reserve_bytes": DISK_RESERVE_BYTES, "staging_reserve_bytes": STAGING_RESERVE_BYTES,
             "case_wall_seconds": CASE_SECONDS,
         },
@@ -946,8 +958,8 @@ def _run_p6_convergence_case(input_path: str | Path, dry_run: bool = False) -> d
         "condensed_matrix_checkpoint_enabled": False,
         "visualization_files_enabled": False,
         "solution_observer": "common p6 physical quadrature samples; no VTU interpolation",
-        "jit_cache_donor": None if iterative else "not_applicable",
-        "jit_cache_reused": False if iterative else None,
+        "jit_cache_donor": (handoff.get("jit_cache_adoption") or {}).get("donor") if iterative else "not_applicable",
+        "jit_cache_reused": bool((handoff.get("jit_cache_adoption") or {}).get("files")) if iterative else None,
     }
     quadrature_receipt_path = output / "incident_traction_quadrature_receipt.json"
     quadrature_receipt = {
@@ -968,7 +980,7 @@ def _run_p6_convergence_case(input_path: str | Path, dry_run: bool = False) -> d
     }
     atomic_json(output / "run_manifest.json", manifest)
     started = time.monotonic()
-    admit = _admission_callback(output, scope_root, runtime["preparation_cgroup"]["path"], started)
+    admit = _admission_callback(output, scope_root, runtime["preparation_cgroup"]["path"], started, task_cap=task_cap)
     future, estimate = _assembly_future_bytes(
         plan, modes["count"], pstddm_iterative=iterative
     )
@@ -1013,7 +1025,7 @@ def _run_p6_convergence_case(input_path: str | Path, dry_run: bool = False) -> d
                 admit=admit,
                 observe=observe,
                 available_floor_bytes=HOST_RESERVE_BYTES,
-                task_limit_bytes=TASK_CAP_BYTES,
+                task_limit_bytes=task_cap,
                 compiler_command=compiler,
             )
 

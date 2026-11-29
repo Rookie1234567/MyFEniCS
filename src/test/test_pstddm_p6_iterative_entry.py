@@ -109,3 +109,22 @@ def test_stage4_solver_receives_the_explicit_linear_solver_port(monkeypatch, tmp
     assert calls["linear_solver_port"] is port
     assert calls["solution_observer"] is observer
     assert calls["diagnostic_reference_incident_quadrature"] is True
+
+
+def test_authorized_retry_uses_page_aligned_100gb_only_for_its_case():
+    from benchmarks.pstddm_partition_pilot.supervise import _workstation_limits
+    from src.runners.pstddm_workstation_case import validate_workstation_cgroup
+
+    retry_input = ITERATIVE_INPUT.with_name(ITERATIVE_INPUT.stem + "_retry1.dat")
+    case = profile._validate_iterative_case(load_dat_input(retry_input).document)
+    effective = profile.task_cap_for_case_id(case["case_id"])
+    assert effective == 99_999_997_952
+    assert _workstation_limits("workstation-p6", profile.MODEL_NAME, case["case_id"])[0] == effective
+    assert profile.task_cap_for_case_id(profile.ITERATIVE_CASE_ID) == 64 << 30
+    facts = dict(memory_max_bytes=effective, memory_current_bytes=10, swap_max_bytes=0,
+                 swap_current_bytes=0, ancestors=[])
+    validate_workstation_cgroup("/test", facts, "/abi", tree_limit_bytes=effective)
+    with pytest.raises(ValueError):
+        validate_workstation_cgroup("/test", facts, "/abi", tree_limit_bytes=64 << 30)
+    with pytest.raises(ValueError):
+        profile._validate_iterative_case({**case, "case_id": case["case_id"] + "_other"})
