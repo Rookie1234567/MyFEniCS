@@ -1,0 +1,85 @@
+{
+  "scope": "One actual incident RHS Arnoldi step at the production 10x128x32 p6 grid and wavelength; exact incident q0 symmetry; original independent target A used; only q0 factors built",
+  "wavelength_nm": 0.7135227949132827,
+  "shape": [
+    10,
+    128,
+    32
+  ],
+  "cell_count": 40960,
+  "degree": 6,
+  "rhs_norm": 8.497191848138446,
+  "rhs_off_q0_relative": 1.5652239770824988e-14,
+  "results": {
+    "uniform": {
+      "uniform_or_slab_average": "uniform",
+      "status": "P_BUSINESS_PROBE_FAIL",
+      "initial_p_metrics": {
+        "scaled_physical_full_residual": 4.61891463546939e-10,
+        "scaled_physical_q0_residual": 1.8663359746099972e-11,
+        "scaled_physical_off_q0_residual": 4.6151425015740875e-10,
+        "scaled_sector_tensor_residual": 1.819515980011954e-11,
+        "scaled_sector_dense_residual": 1.8398667256163963e-11,
+        "dense_versus_weak_sector_floor": 1.1029143735431929e-11,
+        "physical_background_action_norm": 8.497191848138584,
+        "q0_solution_norm": 1048.4768504503786,
+        "relative_gate_value": 4.61891463546939e-10
+      },
+      "fixed_one_correction_metrics": {
+        "scaled_physical_full_residual": 4.6144659682962283e-10,
+        "scaled_physical_q0_residual": 9.186193711468403e-12,
+        "scaled_physical_off_q0_residual": 4.6135515123228265e-10,
+        "scaled_sector_tensor_residual": 8.53303888525387e-12,
+        "scaled_sector_dense_residual": 1.1824043686264093e-11,
+        "dense_versus_weak_sector_floor": 1.1023517030328164e-11,
+        "physical_background_action_norm": 8.497191848138483,
+        "q0_solution_norm": 1048.4768504545273,
+        "relative_gate_value": 4.6144659682962283e-10
+      },
+      "stricter_diagnostic_gate": 1e-10,
+      "fixture_wall_seconds": 66.87161780591123
+    },
+    "slab_average": {
+      "uniform_or_slab_average": "slab_average",
+      "status": "P_BUSINESS_PROBE_FAIL",
+      "initial_p_metrics": {
+        "scaled_physical_full_residual": 4.846426022139901e-10,
+        "scaled_physical_q0_residual": 6.972800861862265e-11,
+        "scaled_physical_off_q0_residual": 4.796003093130909e-10,
+        "scaled_sector_tensor_residual": 6.968374725839563e-11,
+        "scaled_sector_dense_residual": 6.866746828665208e-11,
+        "dense_versus_weak_sector_floor": 1.0512729105387041e-11,
+        "physical_background_action_norm": 8.497191848138348,
+        "q0_solution_norm": 1170.2739433701463,
+        "relative_gate_value": 4.846426022139901e-10
+      },
+      "fixed_one_correction_metrics": {
+        "scaled_physical_full_residual": 4.796162253122487e-10,
+        "scaled_physical_q0_residual": 8.152357714834269e-12,
+        "scaled_physical_off_q0_residual": 4.795469347674186e-10,
+        "scaled_sector_tensor_residual": 9.078083707880367e-12,
+        "scaled_sector_dense_residual": 1.3005310752487671e-11,
+        "dense_versus_weak_sector_floor": 1.145589467349979e-11,
+        "physical_background_action_norm": 8.497191848138483,
+        "q0_solution_norm": 1170.2739433682796,
+        "relative_gate_value": 4.796162253122487e-10
+      },
+      "stricter_diagnostic_gate": 1e-10,
+      "fixture_wall_seconds": 55.554457797901705
+    }
+  },
+  "bank_owner_future": 248296527104,
+  "layered_bank_budget": {
+    "layer_unique_key_count": 20,
+    "group_unique_sequence_count": 6,
+    "sector_count": 1280,
+    "layer_lu_schur_response_bytes": 212395622400,
+    "group_lu_schur_response_bytes": 26976337920,
+    "length_one_group_bytes": 0,
+    "interface_owner_upper_bytes": 2019778560,
+    "per_block_rows_and_batch_index_bytes": 213401600,
+    "shared_dense_cell_templates_bytes": 248935680,
+    "local_setup_and_allocator_margin_bytes": 6442450944
+  },
+  "wall_seconds": 139.7081488610711
+}

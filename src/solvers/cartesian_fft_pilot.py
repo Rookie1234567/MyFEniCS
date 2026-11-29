@@ -8,7 +8,8 @@ from scipy.sparse.linalg import gmres, LinearOperator
 from src.common.analytic_fields_3d import _fresnel_components
 from src.common.modes_3d import incident_power_3d
 
-from .cartesian_fft_background import FFTBackgroundInverse, FourierDtn
+from .cartesian_fft_background import (FFTBackgroundInverse, FourierDtn, LayeredBackgroundVolume,
+                                       layered_bank_budget)
 from .cartesian_nedelec import (CURL_TERMS, gauss, relative_defect, tensor_apply,
                                 values)
 
@@ -251,7 +252,8 @@ def background_sector_ranking(space, residual, rhs):
 
 def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=False,
                 minimum_surface_order=0, batch_layer_rhs=False, observe_solution=None,
-                background_refinement=False, observe_background_checks=None):
+                background_refinement=False, observe_background_checks=None, observe_restart_field=None,
+                layer_keys=None, observe_incident_background=None):
     stages = {}
     start = monotonic()
     report("Building Fourier-DtN blocks and the incident load")
@@ -279,10 +281,22 @@ def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=Fals
         (3*p**3 + 2*p**2)**2*2
         + (space.shape[2]+1)**2*(2*p*p)**2*2
     ) * 16
-    admit("fft_background_setup", bound, estimate_basis={
-        "sector_count": q_count, "degree": p,
-        "includes": "duplicated layer and group matrices plus interface workspace",
-    })
+    layered_volume = None
+    bank_budget = None
+    if layer_keys is None:
+        admit("fft_background_setup", bound, estimate_basis={
+            "sector_count": q_count, "degree": p,
+            "includes": "duplicated layer and group matrices plus interface workspace",
+        })
+    else:
+        layered_volume = LayeredBackgroundVolume(space, layer_keys)
+        bound, bank_budget = layered_bank_budget(space, layer_keys)
+        # The future GMRES/snapshot owner bounds are checked again at their live gates.
+        remaining_workspace = 45*16*space.size
+        admit("layered_fft_background_setup", bound+remaining_workspace, estimate_basis={
+            **bank_budget, "bank_future_bytes": bound,
+            "future_krylov_and_scratch_bytes": remaining_workspace, "degree": p,
+        })
     start = monotonic()
     def report_factor(q):
         count = int(np.ravel_multi_index(q, space.shape[:2])) + 1
@@ -291,7 +305,7 @@ def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=Fals
 
     report(f"Building {q_count} two-level FFT background blocks")
     inverse = FFTBackgroundInverse(space, dtn, layers_per_group=6, report=report_factor,
-                                   batch_layer_rhs=batch_layer_rhs)
+                                   batch_layer_rhs=batch_layer_rhs, layer_keys=layer_keys)
     stages["background_setup"] = monotonic()-start
     start = monotonic()
     report("Checking the background inverse and independent original volume and ports")
@@ -305,7 +319,10 @@ def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=Fals
 
     def background_action(vector):
         began = monotonic()
-        applied = space.volume_apply(vector, epsilon=space.background_epsilon)
+        if layered_volume is None:
+            applied = space.volume_apply(vector, epsilon=space.background_epsilon)
+        else:
+            applied = layered_volume.apply(vector)
         applied += dtn.apply_explicit_modes(vector)
         background_work["true_action_calls"] += 1
         background_work["true_action_seconds"] += monotonic()-began
@@ -337,30 +354,30 @@ def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=Fals
     initial_background_error = relative_defect(applied, probe)
     background_receipt = {}
 
-    def record_background(label, error, residual):
+    def record_background(label, error, residual, audit_rhs, audit_started):
         if observe_background_checks is not None:
             rank_started = monotonic()
-            ranking = background_sector_ranking(space, residual, probe)
+            ranking = background_sector_ranking(space, residual, audit_rhs)
             background_receipt[label] = {
                 "true_residual_relative": error if np.isfinite(error) else None,
                 "ranking_seconds": monotonic()-rank_started,
                 "sector_ranking": ranking,
                 "background_work": dict(background_work),
-                "seconds_since_independent_check_start": monotonic()-start,
+                "seconds_since_independent_check_start": monotonic()-audit_started,
             }
             observe_background_checks(background_receipt)
 
     background_error = initial_background_error
     if background_refinement:
         initial_residual = probe-applied
-        record_background("before_fixed_correction", initial_background_error, initial_residual)
+        record_background("before_fixed_correction", initial_background_error, initial_residual, probe, start)
         report(f"Uncorrected FFT background true residual {initial_background_error:.9e}")
         refine_background_once(recovered, probe, background_action, correction_solve,
                                residual=initial_residual)
         del initial_residual
         applied = background_action(recovered)
         background_error = relative_defect(applied, probe)
-        record_background("after_fixed_correction", background_error, probe-applied)
+        record_background("after_fixed_correction", background_error, probe-applied, probe, start)
 
     original_action_error = relative_defect(action(recovered), independently_apply(recovered))
     stages["independent_checks"] = monotonic()-start
@@ -375,8 +392,53 @@ def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=Fals
         raise ArithmeticError("Background inverse/action qualification failed")
     del probe, recovered, applied
 
+    incident_background_error = None
+    if layer_keys is not None:
+        if not total_field or not background_refinement or observe_background_checks is None:
+            raise ValueError("The layered route requires saved full-space incident correction evidence")
+        report("Checking the entire physical incident RHS with all FFT blocks")
+        started_incident = monotonic()
+        admit("layered_full_incident_background_gate", 12*16*space.size, estimate_basis={
+            "includes": "nontruncated physical RHS, both residuals, all-q rankings and live bank",
+        })
+        field = background_solve(rhs)
+        applied = background_action(field)
+        raw_error = relative_defect(applied, rhs)
+        raw_residual = rhs-applied
+        record_background("incident_before_fixed_correction", raw_error, raw_residual, rhs, started_incident)
+        refine_background_once(field, rhs, background_action, correction_solve, residual=raw_residual)
+        del raw_residual
+        applied = background_action(field)
+        incident_background_error = relative_defect(applied, rhs)
+        corrected_residual = rhs-applied
+        record_background("incident_after_fixed_correction", incident_background_error, corrected_residual,
+                          rhs, started_incident)
+        if observe_incident_background is not None:
+            observe_incident_background(field, corrected_residual, float(np.linalg.norm(rhs)),
+                                        incident_background_error)
+        del corrected_residual
+        stages["full_incident_background_gate"] = monotonic()-started_incident
+        report(f"Full incident FFT background true residual {incident_background_error:.9e}")
+        if not np.isfinite(incident_background_error) or incident_background_error > 1e-10:
+            raise ArithmeticError("Layered full incident background residual exceeded 1e-10")
+        del field, applied
+
     gmres_seconds = {"action": 0., "background_inverse": 0.}
     calls = {"action": 0, "background_inverse": 0}
+
+    checkpoint_count = 0
+    checkpoint_seconds = 0.
+    def save_physical_iterate(step, field):
+        nonlocal checkpoint_count, checkpoint_seconds
+        began = monotonic()
+        residual = independently_apply(field) - rhs
+        norm_rhs = float(np.linalg.norm(rhs))
+        ratio = float(np.linalg.norm(residual))/norm_rhs
+        observe_restart_field(step, field, residual, norm_rhs,
+                              background_sector_ranking(space, residual, rhs))
+        checkpoint_count += 1
+        checkpoint_seconds += monotonic()-began
+        report(f"Saved physical iterate {step}; independent original residual {ratio:.9e}")
 
     def right_operator(unknown):
         began = monotonic()
@@ -387,6 +449,9 @@ def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=Fals
         result = action(direction)
         gmres_seconds["action"] += monotonic()-began
         calls["action"] += 1
+        if observe_restart_field is not None and calls["action"] == 1:
+            from .cartesian_gmres_checkpoint import first_step_field
+            save_physical_iterate(1, first_step_field(direction, result, rhs))
         return result
 
     # AP^{-1} y = b. SciPy GMRES gets the original RHS and no left PC;
@@ -403,8 +468,16 @@ def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=Fals
         report(f"FFT right-GMRES iter={len(history)-1} residual_estimate={estimate:.9e}")
 
     right_matrix = LinearOperator((space.size, space.size), right_operator, dtype=np.complex128)
-    y, info = gmres(right_matrix, rhs, rtol=tolerance/4., atol=0., restart=30, maxiter=100,
-                    callback=report_iteration, callback_type="legacy")
+    if observe_restart_field is None:
+        y, info = gmres(right_matrix, rhs, rtol=tolerance/4., atol=0., restart=30, maxiter=100,
+                        callback=report_iteration, callback_type="legacy")
+    else:
+        from .cartesian_gmres_checkpoint import solve_restart_cycles
+        y, info = solve_restart_cycles(
+            right_matrix, rhs, tolerance=tolerance/4., restart=30, max_steps=100,
+            report=report_iteration,
+            evaluate=lambda step, value: save_physical_iterate(step, inverse_for_all_rhs(value)),
+        )
     stages["gmres"] = monotonic()-start
 
     start = monotonic()
@@ -428,7 +501,11 @@ def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=Fals
     result = {
         "field_formulation": "total_field_dtn_port" if total_field else "layered_scattered_contrast_rhs",
         "algorithm": "matrix-free_cartesian_nedelec_right_gmres_xyfft_two_level_z_condensation",
-        "epsilon_0": [space.background_epsilon.real, space.background_epsilon.imag],
+        "epsilon_0": ([space.background_epsilon.real, space.background_epsilon.imag]
+                      if layer_keys is None else None),
+        "background_permittivity_model": ("uniform_total_volume_average" if layer_keys is None
+                                          else "z_slab_horizontal_volume_average"),
+        "layered_bank_budget": bank_budget,
         "substrate_volume_fraction": space.material_fractions.get("substrate"),
         "grating_volume_fraction": space.material_fractions.get("block"),
         "material_volume_fractions": space.material_fractions,
@@ -440,9 +517,11 @@ def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=Fals
         "local_factor_count": sum(block.layer_factor_count for block in inverse.blocks.values()),
         "group_factor_count": sum(block.group_factor_count for block in inverse.blocks.values()),
         "actions": calls, "gmres_child_seconds": gmres_seconds,
+        "physical_checkpoint_count": checkpoint_count, "physical_checkpoint_child_seconds": checkpoint_seconds,
         "parent_stage_seconds": stages, "independent_action_defect": original_action_error,
         "background_inverse_true_residual": background_error,
         "uncorrected_background_inverse_true_residual": initial_background_error,
+        "full_incident_background_inverse_true_residual": incident_background_error,
         "fixed_background_refinement_steps": int(background_refinement),
         "background_inverse_child_work": background_work,
         "scipy_gmres_info": int(info),

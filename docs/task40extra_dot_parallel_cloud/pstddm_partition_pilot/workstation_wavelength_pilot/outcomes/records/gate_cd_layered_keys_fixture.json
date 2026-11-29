@@ -1,0 +1,13 @@
+{
+  "scope": "same dz with different eps repeat keys, real P2 synthetic fixture; not shortwave",
+  "results": [
+    {
+      "volume_diff": 1.0695745299321936e-15,
+      "true_refined_resid": 2.175785316156625e-15
+    },
+    {
+      "volume_diff": 1.0797836659208406e-15,
+      "true_refined_resid": 1.9273427593190207e-15
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "test_scope": "p2 full-space production call chain, including the genuine incident gate, all FFT sectors and actual step-1 checkpoint; negative fixture injects controlled error after correction",
+  "wsl_scipy_signature_adapter": true,
+  "startup_residual": 1.1965793119400836e-15,
+  "full_pass_incident_background_error": 8.027326348647072e-16,
+  "full_fail_incident_background_error": 9.709044426909214e-05,
+  "independent_original_residual": 1.892540179302329e-10,
+  "outer_iterations": 4,
+  "failed_path_arnoldi_calls": 0
+}

@@ -61,6 +61,30 @@ def gate_cd_regions(materials):
     return tuple(output)
 
 
+
+def exact_layer_profile(axes, indices):
+    """Physical volume fractions and permittivity of each horizontal slab."""
+    regions = gate_cd_regions({name: n*n for name, n in indices.items()})
+    area = (axes[0][-1]-axes[0][0])*(axes[1][-1]-axes[1][0])
+    if area != 2500.:
+        raise ValueError("Continuous gate-CD layer averaging is defined for the original cell")
+    layers = []
+    for lo, hi in zip(axes[2][:-1], axes[2][1:]):
+        by_material = {}
+        measure = area*(hi-lo)
+        for region in regions:
+            a, b = max(lo, region.z[0]), min(hi, region.z[1])
+            if a < b:
+                volume = cut_volume(((a,b), region.at(a), region.at(b)))
+                by_material[region.material] = by_material.get(region.material, 0.) + volume
+        by_material["Air"] = measure - sum(by_material.values())
+        if any(not np.isfinite(v) or v < 0. for v in by_material.values()):
+            raise ArithmeticError("Continuous materials overlap or have a negative slab measure")
+        fractions = {name: float(volume/measure) for name, volume in sorted(by_material.items())}
+        epsilon = sum(indices[name]**2*fraction for name, fraction in fractions.items())
+        layers.append((float(hi-lo), epsilon, fractions))
+    return tuple(layers)
+
 def cell_cuts(region, origin, widths):
     """Split a true cut at every crossing of an affine side and a cell edge."""
     end = tuple(a+h for a,h in zip(origin,widths))

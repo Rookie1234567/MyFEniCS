@@ -1,0 +1,7 @@
+{
+  "wavelength_nm": 0.7135227949132827,
+  "volume_rms_epsilon_minus_uniform": 0.00013156035051254986,
+  "volume_rms_epsilon_minus_layered": 0.000103869600725629,
+  "fraction_squared_contrast_removed": 0.3766572959574457,
+  "scope": "physical volume-weighted coefficient mismatch only, no inference of convergence"
+}

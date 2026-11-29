@@ -6,7 +6,7 @@ import numpy as np
 from scipy.linalg import lu_factor, lu_solve
 from scipy.sparse import csr_matrix
 
-from .cartesian_nedelec import dense_cell_matrix, gauss, values
+from .cartesian_nedelec import dense_cell_matrix, gauss, values, volume_action
 
 
 @dataclass
@@ -162,10 +162,11 @@ def build_group(schurs):
 class VerticalBlock:
     """Two exact z eliminations and a block-tridiagonal interface solve."""
 
-    def __init__(self, space, dtn, q, layers_per_group, backgrounds, *, batch_layer_rhs=False):
+    def __init__(self, space, dtn, q, layers_per_group, backgrounds, *, batch_layer_rhs=False,
+                 layer_keys=None):
         embedding = horizontal_embedding(space, block_phases(space, q))
         self.layer_maps, self.faces, sides, interior = layer_rows(space)
-        widths = np.diff(space.axes[2])
+        widths = tuple(np.diff(space.axes[2])) if layer_keys is None else tuple(layer_keys)
         layer_cache = {}
         self.layers = []
         same_width = {}
@@ -261,16 +262,94 @@ class VerticalBlock:
         return result
 
 
+
+class LayeredBackgroundVolume:
+    """Uncondensed background P action on the same physical coefficient map."""
+
+    def __init__(self, space, layer_keys):
+        self.space = space
+        if tuple(dz for dz, _ in layer_keys) != tuple(np.diff(space.axes[2])):
+            raise ValueError("Layered PC z widths are not equal to the target mesh")
+        if any(not np.isfinite(epsilon) or epsilon.imag < 0 for _, epsilon in layer_keys):
+            raise ValueError("Layered PC requires finite passive permittivities")
+        self.layer_keys = layer_keys
+        cells = np.arange(np.prod(space.shape), dtype=np.intp).reshape(-1, space.shape[2])
+        indices = {}
+        for z, key in enumerate(layer_keys):
+            indices.setdefault(key, []).append(z)
+        self.cell_groups = tuple((key, cells[:, zs].ravel()) for key, zs in indices.items())
+
+    def apply(self, source):
+        space = self.space
+        dx, dy = (a[1]-a[0] for a in space.axes[:2])
+        result = np.zeros(space.size, dtype=np.complex128)
+        for (dz, epsilon), indices in self.cell_groups:
+            for lo in range(0, len(indices), 256):
+                cells = indices[lo:lo+256]
+                local_rows = space.indices[cells]
+                phase = space.phases[cells]
+                values = phase*source[local_rows]
+                action = volume_action(space.degree, (dx, dy, dz), space.k0, epsilon, values,
+                                       space.local_shapes, space.component_slices)
+                np.add.at(result, local_rows, phase.conj()*action)
+        return result
+
+
+def layered_bank_budget(space, layer_keys, layers_per_group=6):
+    """Explicit complex128 storage and margin for a fully resident layered bank."""
+    p = space.degree
+    face = 2*p*p
+    interior = 3*p**3+2*p*p-2*face
+    layer_set = set(layer_keys)
+    sequences = [tuple(layer_keys[i:i+layers_per_group])
+                 for i in range(0,len(layer_keys),layers_per_group)]
+    groups = set(sequences)
+    sectors = space.nsectors
+
+    def elimination(n):
+        # LU, independent forward/coupling matrices, Schur and pivot integers.
+        return 16*(n*n+4*n*face+4*face*face)+4*n
+
+    layers = sectors*len(layer_set)*elimination(interior)
+    condensed_groups = sectors*sum(elimination((len(g)-1)*face) for g in groups if len(g)>1)
+    single_groups = sectors*sum(16*(2*face)**2 for g in groups if len(g)==1)
+    interface = sectors*(16*face*face*(3*len(sequences)+1)+4*face*(len(sequences)+1))
+    indices = sectors*8*(len(layer_keys)*(interior+1)+(len(layer_keys)+1)*face)
+    local_native = 16*space.local_size**2*len(layer_set)
+    # Bounds the quadratic per-layer/group stage scratch plus Python ownership,
+    # numerical array allocator granularity and measured common peak excess.
+    slack = 6 << 30
+    counts = {
+        "layer_unique_key_count": len(layer_set),
+        "group_unique_sequence_count": len(groups),
+        "sector_count": sectors,
+        "layer_lu_schur_response_bytes":layers,
+        "group_lu_schur_response_bytes":condensed_groups,
+        "length_one_group_bytes":single_groups,
+        "interface_owner_upper_bytes":interface,
+        "per_block_rows_and_batch_index_bytes":indices,
+        "shared_dense_cell_templates_bytes":local_native,
+        "local_setup_and_allocator_margin_bytes":slack,
+    }
+    total = layers+condensed_groups+single_groups+interface+indices+local_native+slack
+    return total, counts
+
+
 class FFTBackgroundInverse:
-    def __init__(self, space, dtn, *, layers_per_group, report=None, batch_layer_rhs=False):
+    def __init__(self, space, dtn, *, layers_per_group, report=None, batch_layer_rhs=False,
+                 layer_keys=None):
         self.space = space
         h = tuple(np.diff(ax)[0] for ax in space.axes[:2])
-        backgrounds = {dz: dense_cell_matrix(space, (*h, dz), space.background_epsilon)
-                       for dz in set(np.diff(space.axes[2]))}
+        if layer_keys is None:
+            backgrounds = {dz: dense_cell_matrix(space, (*h, dz), space.background_epsilon)
+                           for dz in set(np.diff(space.axes[2]))}
+        else:
+            backgrounds = {key: dense_cell_matrix(space, (*h, key[0]), key[1])
+                           for key in set(layer_keys)}
         self.blocks = {}
         for q in np.ndindex(space.shape[:2]):
             self.blocks[q] = VerticalBlock(space, dtn, q, layers_per_group, backgrounds,
-                                           batch_layer_rhs=batch_layer_rhs)
+                                           batch_layer_rhs=batch_layer_rhs, layer_keys=layer_keys)
             if report is not None:
                 report(q)
 

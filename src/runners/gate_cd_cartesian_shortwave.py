@@ -4,8 +4,10 @@ from dataclasses import replace
 import hashlib
 import json
 import os
+import shutil
 from pathlib import Path
 from time import monotonic
+from types import SimpleNamespace
 
 import numpy as np
 
@@ -13,8 +15,10 @@ from src.common.modes_3d import (PortMode3D, is_propagating, mode_eh_vectors,
                                 mode_power, near_rayleigh, polarization_basis_3d, positive_sqrt)
 from src.common.strict_json import atomic_json
 from src.io.input_loader import load_dat_input
-from src.runners.pstddm_fft_background import save_arrays
-from src.runners.pstddm_p6_convergence import THREAD_VARIABLES, _admission_callback
+from src.runners.pstddm_fft_background import file_sha, save_arrays
+from src.runners.pstddm_p6_convergence import (
+    DISK_RESERVE_BYTES, THREAD_VARIABLES, _admission_callback,
+)
 from src.runners.pstddm_workstation_case import qualified_native_runtime_receipt, validate_supervisor_handoff
 from src.solvers.pstddm_model import make_cfg, stationary_grating_p2_spec, structured_hcurl_dof_counts
 
@@ -23,7 +27,8 @@ MODEL = "gate_cd_cartesian_shortwave_workstation"
 PROFILE = "workstation-gate-cd-shortwave"
 CASE = "gate_cd_z10_pose0_0p7135_p6_fft_nx10_ny128_nz32"
 REFINED_CASE = CASE + "_same_factor_refinement"
-CASE_IDS = (CASE, REFINED_CASE)
+LAYERED_CASE = CASE + "_layered_background"
+CASE_IDS = (CASE, REFINED_CASE, LAYERED_CASE)
 CASE_SECONDS = 7200
 CAP_REQUEST_BYTES = 300_000_000_000
 NODE_CPUS = frozenset(range(24, 48))
@@ -68,6 +73,9 @@ def node1_free_bytes():
 def donor_plan(document):
     expected = (dict(FIELDS, case_id=REFINED_CASE, background_refinement_steps=1)
                 if document.get("case_id") == REFINED_CASE else FIELDS)
+    if document.get("case_id") == LAYERED_CASE:
+        expected = dict(FIELDS, case_id=LAYERED_CASE, background_refinement_steps=1,
+                        background_permittivity_model="z_slab_horizontal_volume_average")
     if document != expected:
         raise ValueError("Shortwave trial differs from frozen geometry, mesh, modes or residual contract")
     raw = RECORD.read_bytes()
@@ -141,6 +149,41 @@ def signed_modes(cfg, bounds, size):
     return modes
 
 
+
+def save_incident_background_probe(output, source_sha, input_sha, admit,
+                                   field, residual, rhs_norm, reported):
+    """Preserve the background field and original P defect even at the failed gate."""
+    begin = monotonic()
+    payload = field.nbytes + residual.nbytes
+    reserve = 32 << 20
+    admit("layered_incident_background_field_snapshot", payload+reserve, estimate_basis={
+        "includes": "background field and original P residual dirty pages and bounded I/O",
+        "payload_bytes": payload,
+    })
+    if shutil.disk_usage(output).free - payload - reserve < DISK_RESERVE_BYTES:
+        raise OSError("The background snapshot would cross the configured disk reserve")
+    name = "layered_incident_background_vectors.npz"
+    path = output/name
+    temporary = path.with_suffix(".partial.npz")
+    if path.exists():
+        raise FileExistsError(path)
+    with temporary.open("xb") as stream:
+        np.savez(stream, background_field=field, original_background_residual=residual)
+        stream.flush()
+        os.fsync(stream.fileno())
+    os.replace(temporary, path)
+    digest = file_sha(path)
+    atomic_json(output/"layered_incident_background_field.json", {
+        "kind": "background_only_no_target_A_execution",
+        "rhs": "complete original incident boundary load", "residual_sign": "b_minus_P_u",
+        "source_sha": source_sha, "input_sha256": input_sha, "array_filename": name,
+        "sha256": digest, "file_bytes": path.stat().st_size, "field_rows": int(field.size),
+        "input_rhs_norm": rhs_norm if np.isfinite(rhs_norm) else None,
+        "true_residual_relative": reported if np.isfinite(reported) else None,
+        "snapshot_hash_and_io_seconds": monotonic()-begin,
+    })
+
+
 def run_gate_cd_shortwave(input_path, *, dry_run=False):
     started = monotonic()
     loaded = load_dat_input(input_path)
@@ -176,6 +219,25 @@ def run_gate_cd_shortwave(input_path, *, dry_run=False):
             "excess_before_other_owners_bytes": legacy_coo_slots*72+(1<<29)-task_cap(),
         },
     }
+    layer_keys = None
+    if case["case_id"] == LAYERED_CASE:
+        from src.solvers.cartesian_fft_background import layered_bank_budget
+        from src.solvers.gate_cd_continuous_cartesian import exact_layer_profile
+
+        slab_profile = exact_layer_profile(axes,index)
+        layer_keys = tuple((dz, eps) for dz,eps,_ in slab_profile)
+        approx = SimpleNamespace(degree=case["degree"], nsectors=manifest["background_blocks"],
+                                 local_size=n_local)
+        planned, inventory = layered_bank_budget(approx, layer_keys)
+        manifest["layered_background_budget"] = {
+            **inventory, "additional_bank_bytes": planned,
+            "future_krylov_and_scratch_bytes": 45*16*counts["independent_fe_rows"],
+        }
+        manifest["layered_background_profile"] = [
+            {"z_bounds_nm": [float(z0),float(z1)], "epsilon": [eps.real,eps.imag],
+             "material_volume_fractions": fractions}
+            for (z0,z1),(_,eps,fractions) in zip(zip(axes[2][:-1],axes[2][1:]),slab_profile,strict=True)
+        ]
     if dry_run:
         return dict(manifest, status="VALID_CONFIGURATION_NOT_RUN")
     if not __debug__ or any(os.environ.get(key)!="1" for key in THREAD_VARIABLES):
@@ -228,12 +290,25 @@ def run_gate_cd_shortwave(input_path, *, dry_run=False):
             "residual_vectors_sha256": snapshot_sha,
         })
 
+    restart_observer = None
+    incident_observer = None
+    if layer_keys is not None:
+        from src.runners.gate_cd_restart_checkpoint import make_restart_observer
+
+        restart_observer = make_restart_observer(output,handoff["source_sha"],loaded.input_sha256,admit)
+
+        def incident_observer(field, residual, rhs_norm, error):
+            save_incident_background_probe(output, handoff["source_sha"], loaded.input_sha256,
+                                           admit, field, residual, rhs_norm, error)
+
     result, _, _, _ = solve_pilot(
         space,cfg,modes,tolerance=case["full_residual_tolerance"],admit=admit,
         report=lambda message: print(message,flush=True),total_field=True,
         minimum_surface_order=(case["dtn_surface_quadrature_degree"]+2)//2,
         batch_layer_rhs=True, observe_solution=observe_solution,
         background_refinement=case.get("background_refinement_steps") == 1,
+        layer_keys=layer_keys, observe_restart_field=restart_observer,
+        observe_incident_background=incident_observer,
         observe_background_checks=(lambda record: atomic_json(output/"background_qualification.json", record))
         if case.get("background_refinement_steps") == 1 else None,
     )
