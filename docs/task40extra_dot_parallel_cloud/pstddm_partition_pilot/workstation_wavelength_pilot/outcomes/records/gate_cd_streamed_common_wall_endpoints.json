@@ -1,0 +1,53 @@
+{
+  "source_sha": "b12ec05463066288a2013b53014a5a8b513de4a7",
+  "input_sha256": "6ecbc23d9ac3967824ffbfce055b15638e27a4825abf9316dbcb9b957c2c8ea6",
+  "invocation_id": "d9adea8930e140a6ada2ab276d6939e2",
+  "measure": "last recorded outer residual estimate at the last available old observation on each clock; independent true final residual remains a separate acceptance test",
+  "initial_fields": "uniform and resident_layered zero; current streamed continuation independently qualified previous physical step-one field",
+  "comparison": {
+    "uniform": {
+      "gmres": {
+        "elapsed_seconds": 6542.66264,
+        "old_last_estimate": 0.06270320522,
+        "streamed_last_completed_step": 7,
+        "streamed_last_completed_estimate": 0.05074152493,
+        "next_completed_step_elapsed_interval": [
+          6827.901,
+          6827.901
+        ]
+      },
+      "whole_run": {
+        "elapsed_seconds": 7168.092259,
+        "old_last_estimate": 0.06270320522,
+        "streamed_last_completed_step": 4,
+        "streamed_last_completed_estimate": 0.1945613747,
+        "next_completed_step_elapsed_interval": [
+          7931.428999,
+          7956.472214
+        ]
+      }
+    },
+    "resident_layered": {
+      "gmres": {
+        "elapsed_seconds": 5304.614,
+        "old_last_estimate": 0.003227687234,
+        "streamed_last_completed_step": 6,
+        "streamed_last_completed_estimate": 0.07384161326,
+        "next_completed_step_elapsed_interval": [
+          5933.477,
+          5933.477
+        ]
+      },
+      "whole_run": {
+        "elapsed_seconds": 6825.628,
+        "old_last_estimate": 0.003227687234,
+        "streamed_last_completed_step": 3,
+        "streamed_last_completed_estimate": 0.2189813741,
+        "next_completed_step_elapsed_interval": [
+          7087.586917,
+          7143.467083
+        ]
+      }
+    }
+  }
+}
