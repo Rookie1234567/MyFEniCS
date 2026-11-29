@@ -1,0 +1,63 @@
+{
+  "run_summary": {
+    "path": "runs/gate_cd_z10_pose0_0p7135_p6_selected_x_residual_correction/run_summary.json",
+    "sha256": "df0542ba9521ce00b6bbbf98db8718a095147f59d5d5ccf495c2aca7d8aa57a5"
+  },
+  "supervision": {
+    "path": "runs/gate_cd_z10_pose0_0p7135_p6_selected_x_residual_correction/supervision.json",
+    "sha256": "9d5aa64f10614ed24ddb2ec643fd761645278099c2acfb255343fc77bea0a64d"
+  },
+  "selected_q_direction_basis": {
+    "path": "runs/gate_cd_z10_pose0_0p7135_p6_selected_x_residual_correction/selected_q_direction_basis.json",
+    "sha256": "809fd78d72c88bd31a29a4d513488ad3281a7fe4a056038cb4f73edcf16a83b2"
+  },
+  "artifact_hashes": {
+    "path": "runs/gate_cd_z10_pose0_0p7135_p6_selected_x_residual_correction/artifact_hashes.json",
+    "sha256": "23e870eb000850beda41cd126753c0b6202ca6e73979034b2f665d75253d5a98"
+  },
+  "facts": {
+    "source_sha": "0ede0fafd6bf060d71ed33435d4ceb31a31a63eb",
+    "input_sha256": "f3509a69b182e29ad1026c567ce63fbc7559aaf8d8811140e3ebfe5fe75d0922",
+    "status": "GATE_CD_SELECTED_Q_DIAGNOSTIC_FAIL",
+    "relative_original_residual_before": 0.6100206794680035,
+    "relative_original_residual_after": 0.37180033727181006,
+    "predicted_residual_relative": 0.37180033727257106,
+    "original_update_identity": 7.354110247529604e-11,
+    "correction_wall_seconds": 280.875545123592,
+    "direction_basis_manifest_sha256": "809fd78d72c88bd31a29a4d513488ad3281a7fe4a056038cb4f73edcf16a83b2",
+    "direction_basis_complete": true,
+    "official_result": false
+  },
+  "factor_true_residuals": [
+    {
+      "q": [
+        0,
+        0
+      ],
+      "rel": 7.585911545020298e-12
+    },
+    {
+      "q": [
+        1,
+        0
+      ],
+      "rel": 7.628461687825154e-12
+    },
+    {
+      "q": [
+        9,
+        0
+      ],
+      "rel": 6.54360514975311e-12
+    }
+  ],
+  "resource": {
+    "wall_seconds": 344.6919072037563,
+    "status": "FAILED",
+    "peak_sampled_process_tree_rss_bytes": 8254803968,
+    "remaining_descendants": [],
+    "stop_reason": "child_returncode_4",
+    "final_cgroup_swap_current_bytes": 0,
+    "cgroup_peak_bytes": 10122334208
+  }
+}

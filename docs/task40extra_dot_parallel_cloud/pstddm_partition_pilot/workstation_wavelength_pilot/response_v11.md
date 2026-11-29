@@ -26,3 +26,11 @@ The continuous material spectrum provides a separate diagnostic. The x first-ord
 The 7,200 s limit ended the run at step 15, with a final Arnoldi estimate of 0.003227687234. Supervision through cleanup and hashing cost 7,247.353 s. Peak cgroup usage was 256,717,225,984 B, peak sampled process-tree RSS was 254,882,357,248 B, task swap was zero, and cleanup found no surviving descendants. Only step 1 has a saved independent physical iterate. There is no qualified R/T result for this run.
 
 [Terminal resource and numerical receipt](outcomes/records/gate_cd_layered_end.json)
+
+## Three selected sectors and continuation
+
+The supervised three-direction correction consumed the saved step-1 physical field and independently reproduced its original residual. Each selected background solve passed 1e−10. After the least-squares update the original residual fell from 0.6100206795 to 0.3718003373. The predicted and independently recomputed residual vectors differed by 7.3541e−11 relative, exceeding the 1e−11 vector identity tolerance. The diagnostic therefore failed qualification. Its supervision cost was 344.692 s with 10,122,334,208 B peak cgroup memory and zero task swap. The six original direction/image arrays and both the updated physical field and residual were saved.
+
+The longer solve starts from the independently replayed layer-background step-1 field. It solves the correction equation with the same physical boundary conditions, original incident RHS norm and final independent residual and energy tests. The node-1 service uses source `f45813adc978c4b5bdfbd92aab30d4753ad290db` and input SHA-256 `7eee14c4da74324d67d1d7fd50a333e36c76951f73bec0686c910f2e0fab5aaa`. Its fixed campaign deadline is 2026-11-30 12:38:53 UTC.
+
+[Three-sector numerical and resource record](outcomes/records/gate_cd_selected_three_result.json)
