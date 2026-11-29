@@ -1,0 +1,137 @@
+{
+  "supervision": {
+    "case_id": "p6_h10_pstddm_diagnostic_13p5_retry1",
+    "source_sha": "5c4602dd657bb1a9002d725036a6590252c60f98",
+    "input_sha256": "94ca63f4ec6738aaf8079a187c16a59c26ee5d944050ac9418231ced2a7b21e7",
+    "started_utc": "2026-11-29T05:01:18.434850+00:00",
+    "ended_utc": "2026-11-29T07:01:26.767921+00:00",
+    "status": "CONTROLLED_STOP",
+    "stop_reason": "controlled_stop:RuntimeError:case/shared wall budget reached closeout_exceeded_case_or_shared_budget",
+    "wall_seconds": 7211.254050287418,
+    "peak_sampled_process_tree_rss_bytes": 53742268416,
+    "remaining_descendants": []
+  },
+  "workstation_directory": "/home/fenics/Projects/laptop_share/benchmarks/artifacts/pstddm_workstation/runs/p6_h10_pstddm_diagnostic_13p5_retry1",
+  "systemd_invocation_id": "e876a85735924bd6a7a8d5ed22262435",
+  "unit": "pstddm-p6-h10-100gb-20261129.service",
+  "cgroup_peak_bytes": 55191486464,
+  "max_sampled_task_swap_bytes": 0,
+  "min_sampled_host_available_bytes": 765137276928,
+  "min_sampled_disk_free_bytes": 2755006816256,
+  "mass_factor": {
+    "status": "ready",
+    "shape": [
+      329184,
+      329184
+    ],
+    "matrix_stored_nnz": 381694166,
+    "elapsed_seconds": 535.0140309138224,
+    "phase_seconds": {
+      "csr_validate_and_conversion_admission": 7.800031453371048,
+      "mumps_numeric_budget": 0.011091582477092743,
+      "mumps_numeric_factor": 459.80154787376523,
+      "mumps_shim_load": 0.00043419934809207916,
+      "mumps_symbolic_preflight": 20.524524748325348,
+      "petsc_conversion": 22.85256501659751,
+      "probe_and_optional_mass_reconstruction": 24.01654499489814
+    },
+    "probe_relative_residual": 2.5984232484280025e-13,
+    "probe_relative_limit": 1e-9,
+    "solve_count": 1
+  },
+  "workspace_bytes": 57135782896,
+  "required_decimal_MB": 38229,
+  "admission_stages": [
+    {
+      "stage": "public_mumps_bridge_before_FE",
+      "seconds_since_first_admission": 0.000483119860291481
+    },
+    {
+      "stage": "before_local_static_condensation_assembly",
+      "seconds_since_first_admission": 0.5105842081829906
+    },
+    {
+      "stage": "function_space_setup",
+      "seconds_since_first_admission": 1.3151411535218358
+    },
+    {
+      "stage": "floquet_and_boundary_setup",
+      "seconds_since_first_admission": 1.781769635155797
+    },
+    {
+      "stage": "variational_form_setup",
+      "seconds_since_first_admission": 3.4224057970568538
+    },
+    {
+      "stage": "p6_full_fe_global_mass_cell_support_preflight",
+      "seconds_since_first_admission": 1380.7494447091594
+    },
+    {
+      "stage": "p6_full_fe_global_mass_actual_petsc_inventory_before_copy",
+      "seconds_since_first_admission": 5572.832430589013
+    },
+    {
+      "stage": "p6_full_fe_global_mass_transform",
+      "seconds_since_first_admission": 5583.344242221676
+    },
+    {
+      "stage": "mass_factor_sparse_input",
+      "seconds_since_first_admission": 5750.481850380078
+    },
+    {
+      "stage": "before_petsc_csr_conversion",
+      "seconds_since_first_admission": 5780.144404726103
+    },
+    {
+      "stage": "auxiliary_petsc_csr_conversion",
+      "seconds_since_first_admission": 5780.162130470388
+    },
+    {
+      "stage": "before_auxiliary_symbolic",
+      "seconds_since_first_admission": 5803.020308549516
+    },
+    {
+      "stage": "mumps_symbolic",
+      "seconds_since_first_admission": 5803.024935912341
+    },
+    {
+      "stage": "after_symbolic_release_for_numeric_budget",
+      "seconds_since_first_admission": 5823.545835395344
+    },
+    {
+      "stage": "mumps_numeric",
+      "seconds_since_first_admission": 5823.551028285176
+    },
+    {
+      "stage": "after_mumps_numeric_factor",
+      "seconds_since_first_admission": 6283.350623297505
+    },
+    {
+      "stage": "p6_full_fe_layer_mass_0_M_assembly",
+      "seconds_since_first_admission": 6307.382360801101
+    },
+    {
+      "stage": "p6_full_fe_layer_mass_0_M_transform",
+      "seconds_since_first_admission": 6764.645952108316
+    },
+    {
+      "stage": "p6_full_fe_layer_mass_0_B_assembly",
+      "seconds_since_first_admission": 6820.3723193425685
+    }
+  ],
+  "outer_iterations": 0,
+  "outer_residual_history": [],
+  "full_residual": null,
+  "diffraction_R": null,
+  "raw_sha256": {
+    "run_manifest.json": "97428d72a6ca88962a5a46865769b28a2a66c29ffc3cdc276430f7954e272d30",
+    "resource_admission.json": "482074fa24c7e983f5ce852ae913037ba26d4e5a924b4198dec4ff8aea6e08da",
+    "resource_samples.json": "223966a1405cdc8549957d762f93eb94f7364707770f520ef6ec7f19db3fe97b",
+    "supervision.json": "d3f75ee156bab9f502e672debd349c3584a3b4305bd43e0aadd0f65c5a295917",
+    "stdout.log": "23214b3900e3f90c18ec464d7076f8d3db548f7f255d6fb9fc55b9ccd60951c3",
+    "stderr.log": "2fd981d57ae2fa6a648e67d385d0bb7e56306a50d9dc18b7a366dddeb9dcdb89",
+    "pstddm_factors/global_full_fe_mass/auxiliary_factor_audit.json": "dae47a7ae27c0ff8347a5aad45ae06ce74396be875f649f307ed87176bdf8082",
+    "progress_3d.jsonl": "769bb546394e41485663b3b9abeaad7603c032c6bf2116634dbfc273311a7649",
+    "artifact_hashes.json": "dcd2c24dedd041a1cca34773e76b5967b44509298ba60b9aa844ad480900393c"
+  }
+}

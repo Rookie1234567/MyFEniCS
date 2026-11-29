@@ -58,3 +58,7 @@ retry4源afd415d3f5eae03e30d223d1d794008812891cd5，输入3da34ca66b6c96309b0d56
 - 原始目录：`/home/fenics/Projects/laptop_share/benchmarks/artifacts/pstddm_workstation/runs/p6_h10_direct_13p5_retry5`。
 - 完成numeric/solve/恢复，full residual 1.4614048547126588e-10，`DIRECT_NUMERICAL_FAIL`；物理闭合通过但不转授official。
 - [完整字段/hash与清场](records/p6_h10_retry5.json)、[回应](../response_v4.md)。同h10诊断迭代仅新授权，NOT_RUN。
+
+## 2026-11-29 p6/h10 迭代诊断
+
+`p6_h10_pstddm_diagnostic_13p5_retry1` 已完成全局质量矩阵分解及回代，首个分区 B 组装时触发单场时间上限。FGMRES 0 步。[原始证据索引](records/p6_h10_iterative_retry1.json) 和[结果](../response_v5.md)。

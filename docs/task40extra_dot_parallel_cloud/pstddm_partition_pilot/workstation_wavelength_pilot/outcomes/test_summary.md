@@ -67,3 +67,7 @@ ABI进口收据SHA256为`280dbdf428d1e85d2ddf792f2f76afbfec7a88e73e21d2d616d4f2c
 工作站资格化 ABI 中，新类型入口与原 Stage4 外部求解接口的定向回归通过（exit 0），测试父段2.5747447507455945秒、进程RSS峰214220800 B，PDE和factor调用均0。新路径保留同一次装配中所有非零原C/D和原H，以及实际凝聚C/D/H；诊断结果即使不具备官方资格也保存各模式功率、体吸收和必要场对照，显式标注official=false。完整残差仍须正式运行后的独立原生核验，不以夹具通过代替。
 
 对应文件SHA256：`pstddm_stage4_hook.py=99f1f7291ad2f04c1d404b5ba4857886c88f656c7603eb6e5021e96770ef1b7a`；`dtn_port_3d.py=a6c8621f4a40259d11a549a4e459ba335d646b43fe181ba73b8f24e6b8b1bacd`；`common_3d_case_flow.py=d8cc48a7395cee8fe76c7975e428d2bb6ea474c829d677d945c5300da70743d7`；测试文件`b4cb1d476d4ba20b526a605f5d26a45918d3ae2c76aef5a3823a3092fec49f74`。原始收据位于任务专属`preparation/p6_stage4_hook_candidate/test_receipt.json`，独立服务`pstddm-p6-stage4-hook-test-20261115.service`，2GiB/单CPU/零swap。完整迭代PDE尚未启动。
+
+## 100 GB 迭代入口
+
+冻结源码 `5c4602dd657bb1a9002d725036a6590252c60f98` 的八项相关测试和工作站输入预检通过。正式运行完成一次全局质量矩阵回代自检，相对残差 2.5984232484280025e-13。外层迭代未执行。[运行证据](records/p6_h10_iterative_retry1.json)
