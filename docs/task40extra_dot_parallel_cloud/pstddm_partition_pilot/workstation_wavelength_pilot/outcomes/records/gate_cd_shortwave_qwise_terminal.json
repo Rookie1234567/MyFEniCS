@@ -1,0 +1,189 @@
+{
+  "case_id": "gate_cd_z10_pose0_0p7135_p6_layered_streamed_q_refinement",
+  "source_sha": "b12ec05463066288a2013b53014a5a8b513de4a7",
+  "input_sha256": "6ecbc23d9ac3967824ffbfce055b15638e27a4825abf9316dbcb9b957c2c8ea6",
+  "terminal_status": "CONTROLLED_STOP",
+  "terminal_reason": "controlled_stop:KeyboardInterrupt:",
+  "wall_seconds": 23273.066214656457,
+  "started_utc": "2026-11-29T16:39:41.988166+00:00",
+  "ended_utc": "2026-11-29T23:07:30.412102+00:00",
+  "remaining_descendants": [],
+  "runtime": {
+    "anonymous_mapping_policies": [
+      "bind:1"
+    ],
+    "cpu_affinity": [
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47
+    ]
+  },
+  "sampled_peak_cgroup_bytes": 14701121536,
+  "sampled_peak_tree_rss_bytes": 13566672896,
+  "task_swap_peak_bytes": 0,
+  "systemd_memory_peak_bytes": 14942769152,
+  "min_host_available_bytes": 492529197056,
+  "min_disk_available_bytes": 2513449127936,
+  "resource_checks": {
+    "task_cap_enforced": true,
+    "observed_memory_within_cap": true,
+    "host_headroom": true,
+    "disk_headroom": true,
+    "zero_task_swap": true,
+    "node1": true,
+    "cleanup": true
+  },
+  "resource_checks_verified": true,
+  "scope": "Read back supervisor, manifest, resource samples and last completed block log; no terminal solution or diffraction outputs were available.",
+  "official_qualification_verified": false,
+  "last_logged_block": [
+    9,
+    127,
+    1280,
+    1280
+  ],
+  "host_reserve_bytes": 408021893120,
+  "host_shortfall_at_minimum_bytes": 0,
+  "evidence_hashes": {
+    "supervision.json": "dd42d7052383ca88212e077444a02334d663fcc57c6a8c265777a59f6c549ed0",
+    "resource_samples.json": "a4c2941fef4ae203c99a65e82d8a1cfbb84b82ecf567ead978e45c7aa7a414e9",
+    "run_manifest.json": "9badde85ecc66daed777687c069b5b9f9db7db01926c1e5ac957939cf87a46eb"
+  },
+  "latest_closed_stdout_sha256": "52e650f52a80a08134b068b063e9ea3d30ec6c78e1af2ce4f005d03452ffb83d",
+  "initial_field_adoption_sha256": "f931d9810ac871228603f55c0949e9dce87cbc779ab42184b3425aae1cb57a76",
+  "preconditioner": {
+    "random_and_incident": {
+      "full_incident": {
+        "background_work_snapshot": {
+          "correction_solve_calls": 2,
+          "correction_solve_seconds": 1010.9228405924514,
+          "initial_solve_calls": 0,
+          "initial_solve_seconds": 0.0,
+          "qwise_sweep_calls": 2,
+          "qwise_sweep_seconds": 1019.8915647957474,
+          "true_action_calls": 6,
+          "true_action_seconds": 64.37022275757045
+        },
+        "legacy_full_P_residual_relative": 7.321560396379225e-12,
+        "legacy_full_physical_between_sweeps_seconds": 11.013426693156362,
+        "legacy_same_factor_second_sweep_seconds": 624.1455088192597,
+        "original_full_rhs_norm": 8.497191848138467,
+        "qwise_P_gate_pass": false,
+        "qwise_first_archive_sweep": {
+          "complete_q": 1280,
+          "correction_solve_seconds": 55.014713479205966,
+          "initial_solve_seconds": 56.363404551520944,
+          "logical_bytes": 230391188480,
+          "parent_seconds": 553.9020518157631,
+          "projected_P_seconds": 28.176274892874062,
+          "read_decode_seconds": 406.1320214038715,
+          "sweep": 3,
+          "uncorrected_output_emitted": true
+        },
+        "qwise_full_P_residual_absolute": 4.076236085017494e-09,
+        "qwise_full_P_residual_relative": 4.797156705259633e-10,
+        "qwise_full_physical_P_parent_seconds": 11.314701604656875,
+        "qwise_independent_target_action_defect": null,
+        "qwise_independent_target_action_seconds": null,
+        "qwise_qualified_on_this_rhs": false,
+        "qwise_target_gate_pass_when_applicable": true,
+        "qwise_to_legacy_coefficient_difference": 1.6413650226945665e-12
+      },
+      "random_probe": {
+        "background_work_snapshot": {
+          "correction_solve_calls": 1,
+          "correction_solve_seconds": 386.7773317731917,
+          "initial_solve_calls": 0,
+          "initial_solve_seconds": 0.0,
+          "qwise_sweep_calls": 1,
+          "qwise_sweep_seconds": 465.9843149352819,
+          "true_action_calls": 3,
+          "true_action_seconds": 31.829691872932017
+        },
+        "legacy_full_P_residual_relative": 3.8941354803817526e-13,
+        "legacy_full_physical_between_sweeps_seconds": 10.459149449132383,
+        "legacy_same_factor_second_sweep_seconds": 386.7773317731917,
+        "original_full_rhs_norm": 7299.255015688016,
+        "qwise_P_gate_pass": true,
+        "qwise_first_archive_sweep": {
+          "complete_q": 1280,
+          "correction_solve_seconds": 54.51062097866088,
+          "initial_solve_seconds": 56.084150047041476,
+          "logical_bytes": 230391188480,
+          "parent_seconds": 465.97720624133945,
+          "projected_P_seconds": 24.588339565321803,
+          "read_decode_seconds": 323.04987496417016,
+          "sweep": 1,
+          "uncorrected_output_emitted": true
+        },
+        "qwise_full_P_residual_absolute": 1.2186204088158013e-07,
+        "qwise_full_P_residual_relative": 1.669513404034612e-11,
+        "qwise_full_physical_P_parent_seconds": 11.237989576533437,
+        "qwise_independent_target_action_defect": 2.151126203286027e-12,
+        "qwise_independent_target_action_seconds": 32.267795977182686,
+        "qwise_qualified_on_this_rhs": true,
+        "qwise_target_gate_pass_when_applicable": true,
+        "qwise_to_legacy_coefficient_difference": 2.0067977924628573e-11
+      }
+    },
+    "selection": {
+      "both_candidate_numerical_checks_pass": false,
+      "candidate_increment_faster": true,
+      "legacy_full_P_gates_pass": true,
+      "legacy_middle_physical_P_and_second_archive_sweep_seconds": 1032.3954167347401,
+      "qwise_projection_and_second_local_solve_seconds": 162.2899489160627,
+      "selected": false,
+      "strategy": "legacy_two_sweeps_physical_fixed_correction",
+      "timing_scope": "sum of nonoverlapping incremental work for random and incident RHS"
+    },
+    "decision_matches_recorded_evidence": true,
+    "baseline_pass": true,
+    "qwise_pass": false
+  },
+  "preconditioner_strategy_verified": true,
+  "bank": {
+    "identity_sha256": "1a5ad392312b767626a114d1e15c599001148d9c5ad4b4cb60e80b5db51edce2",
+    "stage": "sweep_in_progress",
+    "ready_q": 1280,
+    "built_q": 714,
+    "verified_reopened_q": 566,
+    "complete_pack_bytes": 230391188480,
+    "sweeps": 34,
+    "logical_pack_read_bytes": 7614428779264,
+    "sweeps_parent_seconds": 20688.973147233948,
+    "q_read_decode_seconds": 15687.401992121711,
+    "q_solve_seconds": 4407.549694211222,
+    "pack_write_sync_seconds": 205.9537351243198,
+    "pack_content_hash_seconds": 659.3871610565111,
+    "q_numeric_build_seconds": 660.1637506997213,
+    "actual_cache_and_memory_high_samples": {
+      "cgroup_anon_bytes": 12281794560,
+      "cgroup_current_bytes": 13662875648,
+      "cgroup_file_bytes": 1307389952,
+      "cgroup_file_dirty_bytes": 163840,
+      "cgroup_swap_bytes": 0
+    }
+  },
+  "bank_receipt_sha256": "7285b23d830e00aaf9c0e319c71d4c24eee55802e8adb6f54a99eb60dc1c3d28"
+}
