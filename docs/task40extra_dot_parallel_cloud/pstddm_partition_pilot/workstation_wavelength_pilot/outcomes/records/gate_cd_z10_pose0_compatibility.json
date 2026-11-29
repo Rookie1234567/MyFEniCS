@@ -1,0 +1,435 @@
+{
+  "status": "NOT_RUN_EXISTING_OPERATOR_GEOMETRY_INCOMPATIBLE_AND_PREFLIGHT_OVER_CAP",
+  "capture_utc": "2026-11-29T09:07:35.530590+00:00",
+  "workstation_boot_id": "fd8f4b00-1e17-46af-a6fa-da3a32dbeba3",
+  "preparation_cpu_affinity": [
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47
+  ],
+  "preparation_memory_policy": "numactl --membind=1",
+  "neighbor_live_service": {
+    "MainPID": "4002504",
+    "ControlGroup": "/user.slice/user-1000.slice/user@1000.service/app.slice/myfenics-gatecd-z10-pose-saxs-through-7.service",
+    "ActiveState": "active",
+    "SubState": "running",
+    "InvocationID": "e52149b2f3804530b11eb77ccdf9eb6d"
+  },
+  "live_workers": [
+    {
+      "pid": 4146263,
+      "start_ticks": 584568850,
+      "pose_index": 12,
+      "pose_deg": 2.4,
+      "small_phase_metadata": {
+        "mesh_setup": {
+          "stage": "mesh_setup",
+          "time": 1795920697.3708346,
+          "facts": {
+            "pose": 2.4,
+            "model_phi": 87.6,
+            "grazing": 0.9,
+            "wavelength_nm": 0.7135227949132827,
+            "k0_per_nm": 8.805864860902176,
+            "active_modes_hash": "960f8268f6abfc186b6a1f44825d7a621ecd53452422120d90e2c87299aeefc9"
+          }
+        },
+        "last_phase": "solve_call_started"
+      },
+      "cmdline": [
+        "python",
+        "/home/fenics/Projects/Maxwell3D-Lab/preparation/gate_cd_z10_pose_scan/scan.py",
+        "--index",
+        "12"
+      ],
+      "cpu_affinity": "0-15",
+      "petsc_libraries": [
+        "/home/fenics/Projects/Maxwell3D-Lab/task39extra_para_workstation_capacity/tmp/task39extra_v5_abi_restore_20260923/base/prefix/pord64-overlay/petsc/lib/libpetsc.so.3.19.6"
+      ]
+    }
+  ],
+  "runtime_import_git_head": "d65582204cae9bf536255a5905d20716e13e3360",
+  "historical_mesh_baseline_science_source_sha": "387590161118dff30dd2537cc716ed30572ec5e1",
+  "source_hashes": {
+    "/home/fenics/Projects/Maxwell3D-Lab/preparation/gate_cd_z10_pose_scan/scan.py": {
+      "sha256": "9a8e60b58a6d6b1b3b50ed9f9908465a53450caf4a5469224d4499372a486ea1"
+    },
+    "/home/fenics/Projects/Maxwell3D-Lab/preparation/gate_cd_z10_pose_scan/run.sh": {
+      "sha256": "695d101c13f6ceecc2b81b30bdbcfa2023b86836b5ec2ca6459c20135d732296"
+    },
+    "/home/fenics/Projects/Maxwell3D-Lab/preparation/gate_cd_z10_pose_scan/settings.py": {
+      "sha256": "1caeb1a1ee69537c7765299c35a674696e7a42cc806d780a1696137014370dc0"
+    },
+    "/home/fenics/Projects/Maxwell3D-Lab/task40_gate_cd_fin0_output_recovery_20261106/src/geometry/task40_gate_cd_mesh_plan.py": {
+      "sha256": "f0be701e882422f2dfbd2cf980204146af8334f813e5b3ac1ea7429b8d1d8411",
+      "matches_worktree_HEAD_blob": true
+    },
+    "/home/fenics/Projects/Maxwell3D-Lab/task40_gate_cd_fin0_output_recovery_20261106/src/geometry/mesh_builder_3d.py": {
+      "sha256": "41f48cfeedc1ce7d13c5b86bbdec35ca5ad9f0b1c303049658645d69f4a5018c",
+      "matches_worktree_HEAD_blob": true
+    },
+    "/home/fenics/Projects/Maxwell3D-Lab/task40_gate_cd_fin0_output_recovery_20261106/src/common/gate_cd_materials.py": {
+      "sha256": "bc4d339e1c7bcc646580be0b5776f023fba715630fcf0960be5005ea2f6c49b1",
+      "matches_worktree_HEAD_blob": true
+    },
+    "/home/fenics/Projects/Maxwell3D-Lab/task40_gate_cd_fin0_output_recovery_20261106/src/solvers/dtn_port_3d.py": {
+      "sha256": "13e02ab79d3f29addcafa19a3881003911899988439a473b87058fd23402498b",
+      "matches_worktree_HEAD_blob": true
+    },
+    "/home/fenics/Projects/Maxwell3D-Lab/task40_gate_cd_fin0_output_recovery_20261106/src/solvers/fullspace_dtn_action.py": {
+      "sha256": "4de8f3ce081360ca79d63f966860ac4ed364f5e4b978c9a800571b959f73524a",
+      "matches_worktree_HEAD_blob": true
+    },
+    "/home/fenics/Projects/Maxwell3D-Lab/task40_gate_cd_fin0_output_recovery_20261106/src/runners/p6_condensed_direct.py": {
+      "sha256": "5bb452e8957ea65edeaba6970ea7d8546b24298e1d7023cdd4547b46baa60905",
+      "matches_worktree_HEAD_blob": true
+    },
+    "/home/fenics/Projects/Maxwell3D-Lab/task40_gate_cd_fin0_output_recovery_20261106/scripts/activate_task40_phi90_pord64.sh": {
+      "sha256": "5da05d633b4e5ead69e6d8b582229f7239332d6e5055d1799531a59af78058b3",
+      "matches_worktree_HEAD_blob": true
+    },
+    "/home/fenics/Projects/Maxwell3D-Lab/task40_gate_cd_fin0_output_recovery_20261106/input/task40_gate_cd/gate_cd_0p7_mapped_fin0_sti_z10_m8n2_p6_direct.dat": {
+      "sha256": "c1b0886a997756e31b3bfc680ba22dd23aaa895712eec386c752ae8c65b4cc2c",
+      "matches_worktree_HEAD_blob": true
+    },
+    "/home/fenics/Projects/Maxwell3D-Lab/results/gate_cd_z10_pose_scan_saxs/preflight.json": {
+      "sha256": "4e867231c4e62c221d2580fdfbcd724991d0492ee0410e22c59b48b5fc6e8672"
+    },
+    "/home/fenics/Projects/Maxwell3D-Lab/task-control/gate_cd_z10_saved_solution_recovery_20261106/original_resolved_config.json": {
+      "sha256": "5882f8160796adb7b1c3109e8f45a303fc808f075b91b3590f351414226c7e19"
+    },
+    "/home/fenics/Projects/Maxwell3D-Lab/results/gate_cd_z10_pose_scan_saxs/pose_0.0/result.json": {
+      "sha256": "e4b84dbb66a3158ec59f4d93bfc44cc89a085a7ab88ef3b6e3d618038804ce70"
+    }
+  },
+  "physical_case": {
+    "wavelength_nm": 0.7135227949132827,
+    "k0_nm_inverse": 8.805864860902176,
+    "sample_pose_deg": 0.0,
+    "grazing_deg": 0.9,
+    "model_theta_deg": 89.1,
+    "model_phi_deg": 90.0,
+    "polarization": "S",
+    "incident_amplitude": 1.0,
+    "transverse_translation_periods_nm": [
+      50,
+      50
+    ],
+    "z_extent_nm": [
+      -10,
+      240
+    ],
+    "substrate_interface_nm": 0,
+    "mapped_geometry": true,
+    "material_regions": 23,
+    "material_delta_beta": {
+      "Air": [
+        0.0,
+        0.0
+      ],
+      "Si": [
+        0.000123733742,
+        4.63357401e-06
+      ],
+      "Si_poly": [
+        0.000123733742,
+        4.63357401e-06
+      ],
+      "SiO2": [
+        0.000138478019,
+        8.91381387e-06
+      ],
+      "SiGe": [
+        0.000127233303,
+        3.87008695e-05
+      ],
+      "SiN": [
+        0.000137852257,
+        6.20267838e-06
+      ]
+    },
+    "volume_quadrature_degree": 21,
+    "volume_quadrature_rule": "default",
+    "incident_field_role": "total field",
+    "fourier_DtN_signed_bounds_mn": [
+      -8,
+      8,
+      -2,
+      1
+    ],
+    "mode_count": 272,
+    "pose0_mode_sha256": "1d9cce85b771b4ddc364503c10ba788dad63691c079aa5a0c1e474195d7507fd",
+    "fourier_DtN_surface_quadrature_degree": 81,
+    "port_c_d_support_threshold": "relative_tolerance=1e-13 per scope of original builder",
+    "port_boundary_scale": "boundary_magnitude_scaled_r5_v1",
+    "pml": false
+  },
+  "saved_pose0_oracle": {
+    "wavelength_nm": 0.7135227949132827,
+    "pose_deg": 0.0,
+    "relative_residual": 2.173961739090129e-11,
+    "selected_correction": 1,
+    "max_field_vs_augmented_R_difference": 1.6653345369377348e-16,
+    "R_total": 0.5035749544526023,
+    "status": "PASS"
+  },
+  "mappings": {
+    "state": "READBACK_DONOR_STATIC_PLAN",
+    "plan_sha256": "89b6858a80c32b64b2c84f3364c3124b36ec5189dedc61ccbd5eea464f328175",
+    "axis_hashes": {
+      "x": "2d623c2dd075eec92d4dfd5d5c4063c4f68134ccaa9ed04f05128d26a2d75ec0",
+      "y": "765f41fca80fa670188bf17ece11042c5b866dbb8fa1933d0c170d2996918211",
+      "z": "759432919e037830ea9bd546340cea5edc14cb5df8e8f0d5666e530cfe230913"
+    },
+    "cell_tag_counts": {
+      "Si_substrate": 1200,
+      "STI_SiO2": 8000,
+      "Si_Fin0": 4000,
+      "Air": 10800,
+      "SiN": 7520,
+      "Si_poly": 2800,
+      "Fin1": 240,
+      "Fin2": 240,
+      "Fin3": 240,
+      "Fin4": 240,
+      "Fin5": 240,
+      "Fin6": 240,
+      "Fin7": 240,
+      "Fin8": 240,
+      "MDI": 240,
+      "Fin9": 240,
+      "Fin10": 240,
+      "Fin11": 240,
+      "Fin12": 240,
+      "Fin13": 240,
+      "Fin14": 240,
+      "Fin15": 240,
+      "Gate_SiO2": 240
+    },
+    "facts": {
+      "source_conditions_sha256": "d85db27dbad9170c59b0a83e3e090a39db35c6974e5b71094aa8df6748b313d2",
+      "cell_counts_xyz": [
+        5,
+        240,
+        32
+      ],
+      "global_cell_count": 38400,
+      "required_z_planes_nm": [
+        -10.0,
+        0.0,
+        5.0,
+        10.0,
+        15.0,
+        20.0,
+        25.0,
+        30.0,
+        35.0,
+        40.0,
+        45.0,
+        50.0,
+        55.0,
+        63.0,
+        70.0,
+        78.0,
+        85.0,
+        93.0,
+        100.0,
+        108.0,
+        127.0,
+        135.0,
+        142.0,
+        150.0,
+        157.0,
+        165.0,
+        172.0,
+        180.0,
+        190.0,
+        200.0,
+        228.0,
+        230.0,
+        240.0
+      ],
+      "axis_hashes_sha256_le_f64": {
+        "x": "2d623c2dd075eec92d4dfd5d5c4063c4f68134ccaa9ed04f05128d26a2d75ec0",
+        "y": "765f41fca80fa670188bf17ece11042c5b866dbb8fa1933d0c170d2996918211",
+        "z": "759432919e037830ea9bd546340cea5edc14cb5df8e8f0d5666e530cfe230913"
+      },
+      "periodic_boundaries_are_fixed_translations": true,
+      "all_cross_section_widths_positive": true,
+      "analytic_Q1_jacobian_min_nm3": 0.5,
+      "analytic_Q1_jacobian_max_nm3": 138.36666666666667,
+      "minimum_cell_dimensions_nm": [
+        2.0,
+        0.125,
+        2.0
+      ],
+      "maximum_cell_dimensions_nm": [
+        20.0,
+        0.25,
+        28.0
+      ],
+      "maximum_edge_aspect_ratio": 230.89391503458899,
+      "midpoint_cell_counts_by_label": {
+        "Air": 10800,
+        "Fin1": 240,
+        "Fin10": 240,
+        "Fin11": 240,
+        "Fin12": 240,
+        "Fin13": 240,
+        "Fin14": 240,
+        "Fin15": 240,
+        "Fin2": 240,
+        "Fin3": 240,
+        "Fin4": 240,
+        "Fin5": 240,
+        "Fin6": 240,
+        "Fin7": 240,
+        "Fin8": 240,
+        "Fin9": 240,
+        "Gate_SiO2": 240,
+        "MDI": 240,
+        "STI_SiO2": 8000,
+        "SiN": 7520,
+        "Si_Fin0": 4000,
+        "Si_poly": 2800,
+        "Si_substrate": 1200
+      },
+      "exact_affine_volume_by_label_nm3": {
+        "Air": 327249.9999999966,
+        "Fin1": 850.0,
+        "Fin10": 1190.0,
+        "Fin11": 1360.0,
+        "Fin12": 1190.0,
+        "Fin13": 1360.0,
+        "Fin14": 1190.0,
+        "Fin15": 1360.0,
+        "Fin2": 1360.0,
+        "Fin3": 1190.0,
+        "Fin4": 1360.0,
+        "Fin5": 1190.0,
+        "Fin6": 1360.0,
+        "Fin7": 1190.0,
+        "Fin8": 1360.0,
+        "Fin9": 1360.0,
+        "Gate_SiO2": 13300.0,
+        "MDI": 3230.0,
+        "STI_SiO2": 87500.0,
+        "SiN": 38250.0,
+        "Si_Fin0": 37500.0,
+        "Si_poly": 74100.0,
+        "Si_substrate": 25000.0
+      },
+      "aggregated_volume_check_nm3": {
+        "Air": 327249.9999999966,
+        "Si": 70490.0,
+        "SiGe": 10880.0,
+        "SiN": 38250.0,
+        "SiO2": 104030.0,
+        "Si_poly": 74100.0
+      },
+      "total_volume_nm3": 624999.9999999966,
+      "z_interval_count": 32,
+      "y_segment_counts": [
+        80,
+        80,
+        80
+      ],
+      "nedelec_degree": 6,
+      "global_p6_dof_rows": 25535742
+    },
+    "x_section_first_nm": [
+      0.0,
+      16.5,
+      18.5,
+      31.5,
+      33.5,
+      50.0
+    ],
+    "x_section_last_nm": [
+      0.0,
+      20.0,
+      22.0,
+      28.0,
+      30.0,
+      50.0
+    ],
+    "x_width_range_nm": [
+      2.0,
+      20.0
+    ],
+    "y_width_range_nm": [
+      0.125,
+      0.25
+    ],
+    "x_varies_with_z": true,
+    "y_varies_with_z": true,
+    "x_uniform": false,
+    "y_uniform": false,
+    "array_sidecar_path": "/home/fenics/Projects/laptop_share/benchmarks/artifacts/pstddm_workstation/preparation/gate_cd_live_donor_pose0_mapped_axes.json",
+    "array_sidecar_sha256": "0ee45c2f81c573df7f4cddc7ef270a392e2046c9933d64394a6ed95d63750654"
+  },
+  "default_launchability": {
+    "source_mesh_cell_counts": [
+      5,
+      240,
+      32
+    ],
+    "donor_raw_global_FE_rows": 25535742,
+    "mapped_mesh_plan_sha256": "89b6858a80c32b64b2c84f3364c3124b36ec5189dedc61ccbd5eea464f328175",
+    "structured_periodic_canonical_FE_rows_derived": 24969600,
+    "cartesian_fft_block_count_hypothetical": 1200,
+    "current_conservative_hypothetical_cartesian_background_admission_bytes": 236688998400,
+    "user_cap_nominal_bytes": 200000000000,
+    "effective_page_cap_bytes": 200000000000,
+    "stage_gap_before_other_objects_bytes": 36688998400,
+    "current_host_available_before_import_bytes": 501403414528,
+    "host_reserve_bytes": 408021893120,
+    "current_host_extra_before_import_bytes": 93381521408,
+    "mapped_operator_supported_by_cartesian_solver": false,
+    "existing_cartesian_auxiliary_fft_stage_within_cap": false,
+    "different_future_path_inventory_not_measured": {
+      "layer_factor_inventory_derived_bytes": 69692313600,
+      "group_factor_inventory_derived_bytes": 25290316800,
+      "forty_complex_vector_payload_derived_bytes": 15980544000,
+      "distinct_z_widths_nm": [
+        2.0,
+        5.0,
+        7.0,
+        8.0,
+        10.0,
+        19.0,
+        28.0
+      ],
+      "single_node_resource_and_runtime_qualified": false
+    }
+  },
+  "reopen_conditions": [
+    "Exact mapped Q1 target action, preserving physical-volume quadrature, all modes, original MPC and the signed DtN support and scaling.",
+    "FFT confined to a separate uniform auxiliary background with explicit invertible primal and dual coefficient transfer, with original mapped A independently checked.",
+    "Bounded background construction with measured owner ledger <= 200 GB including Krylov, mapped volume, true ports and scratch; existing conservative estimate is above cap.",
+    "Strict socket1 CPU24-47 and node1 memory policy, zero task swap, live global guard/NUMA local storage headroom and checked work-window admission before a formal solve.",
+    "Original pose0 model and signed modes reviewed without treating the finite window as full diffraction convergence."
+  ],
+  "no_fe_no_factor_no_solve": true
+}
