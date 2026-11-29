@@ -112,6 +112,17 @@ def main(argv: list[str] | None = None) -> int:
     try:
         from src.io.input_loader import load_dat_input
         marker = load_dat_input(args.input_path)
+        if marker.document.get("model") == "gate_cd_cartesian_shortwave_workstation":
+            defaults = vars(_parser().parse_args([str(args.input_path)]))
+            changed = {key for key, value in vars(args).items() if value != defaults[key]}
+            if changed - {"validate_only", "dry_run"}:
+                raise InputError("Shortwave gate_cd accepts only --validate-only or --dry-run")
+            from src.runners.gate_cd_cartesian_shortwave import run_gate_cd_shortwave
+            result = run_gate_cd_shortwave(args.input_path, dry_run=bool(args.validate_only or args.dry_run))
+            print(json.dumps(result, sort_keys=True, allow_nan=False))
+            return 0 if result["status"] in {
+                "VALID_CONFIGURATION_NOT_RUN", "GATE_CD_NUMERICAL_AND_ENERGY_PASS",
+            } else 4
         if marker.document.get("model") == "gate_cd_cartesian_fft_workstation":
             defaults = vars(_parser().parse_args([str(args.input_path)]))
             changed = {key for key, value in vars(args).items() if value != defaults[key]}

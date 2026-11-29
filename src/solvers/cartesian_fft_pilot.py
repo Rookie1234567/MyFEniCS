@@ -58,7 +58,7 @@ def quadrature_apply(space, source):
     return out
 
 
-def physical_surface_action(space, cfg, modes, source):
+def physical_surface_action(space, cfg, modes, source, *, minimum_order=0):
     """Audit DtN in physical cells without the FFT block lookup or its coefficients."""
     out = np.zeros(space.size, dtype=np.complex128)
     p = space.degree
@@ -84,7 +84,7 @@ def physical_surface_action(space, cfg, modes, source):
         factors = []
         frequencies = (mode.alpha, mode.gamma)
         half_phase = max(abs(k)*max(np.diff(axis))/2 for k, axis in zip(frequencies, space.axes[:2]))
-        gx, weights = gauss(max(22, 2*p+10+int(np.ceil(half_phase))))
+        gx, weights = gauss(max(minimum_order, 22, 2*p+10+int(np.ceil(half_phase))))
         for axis, frequency in enumerate(frequencies):
             low = space.axes[axis][:-1]
             width = np.diff(space.axes[axis])
@@ -130,7 +130,7 @@ def contrast_rhs(space, cfg):
     return rhs
 
 
-def incident_boundary_rhs(space, cfg, modes):
+def incident_boundary_rhs(space, cfg, modes, *, minimum_order=0):
     """Original total-field Sommerfeld load on the top port."""
     ki, _, _, ei, _, _ = _fresnel_components(cfg)
     normal = np.array((0., 0., 1.))
@@ -143,7 +143,7 @@ def incident_boundary_rhs(space, cfg, modes):
         traction -= amplitude*np.cross(1j*np.cross(mode.k_vector, mode.e_vector), normal)
     traction *= np.exp(1j*ki[2]*cfg.physical_z_max)/cfg.mu_r
     rhs = np.zeros(space.size, dtype=np.complex128)
-    points, weights = gauss(28)
+    points, weights = gauss(max(28, minimum_order))
     p = space.degree
     for ix, iy in np.ndindex(space.shape[:2]):
         cell = np.ravel_multi_index((ix, iy, space.shape[2]-1), space.shape)
@@ -202,10 +202,13 @@ def modal_observables(space, dtn, field, *, total_field=False):
         })
     r = sum(row["power_fraction"] for row in modes if row["side"] == "top")
     t = sum(row["power_fraction"] for row in modes if row["side"] == "bottom")
-    absorption_by_region = {
-        region.name: absorption(space, cfg, field, region.name, region.epsilon, total_field=total_field)
-        for region in space.materials
-    }
+    if total_field and hasattr(space, "volume_absorption"):
+        absorption_by_region = space.volume_absorption(field, incident)
+    else:
+        absorption_by_region = {
+            region.name: absorption(space, cfg, field, region.name, region.epsilon, total_field=total_field)
+            for region in space.materials
+        }
     a_total = sum(absorption_by_region.values())
     return {"R_total": r, "T_total": t, "A_volume_total": a_total,
             "A_volume_grating": absorption_by_region.get("block"),
@@ -214,11 +217,22 @@ def modal_observables(space, dtn, field, *, total_field=False):
             "energy_defect": r+t+a_total-1., "modes": modes}
 
 
-def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=False):
+def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=False,
+                minimum_surface_order=0, batch_layer_rhs=False, observe_solution=None):
     stages = {}
     start = monotonic()
-    dtn = FourierDtn(space, cfg, modes)
-    rhs = incident_boundary_rhs(space, cfg, modes) if total_field else contrast_rhs(space, cfg)
+    report("Building Fourier-DtN blocks and the incident load")
+    dtn = FourierDtn(space, cfg, modes, minimum_order=minimum_surface_order)
+    rhs = (incident_boundary_rhs(space, cfg, modes, minimum_order=minimum_surface_order)
+           if total_field else contrast_rhs(space, cfg))
+    volume_check = getattr(space, "check_action", None)
+    if volume_check is None:
+        def volume_check(vector):
+            return quadrature_apply(space, vector)
+
+    def independently_apply(vector):
+        return volume_check(vector) + physical_surface_action(
+            space, cfg, modes, vector, minimum_order=minimum_surface_order + (2 if minimum_surface_order else 0))
     stages["port_and_rhs"] = monotonic()-start
     report(f"Ports {len(modes)}, independent FE rows {space.size}, RHS norm {np.linalg.norm(rhs):.9e}")
 
@@ -237,19 +251,24 @@ def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=Fals
         "includes": "duplicated layer and group matrices plus interface workspace",
     })
     start = monotonic()
-    inverse = FFTBackgroundInverse(space, dtn, layers_per_group=6,
-                                   report=lambda q: report(f"Background factor q={q} ready"))
+    def report_factor(q):
+        count = int(np.ravel_multi_index(q, space.shape[:2])) + 1
+        if not batch_layer_rhs or count == 1 or count % 16 == 0 or count == q_count:
+            report(f"Background factor q={q} ready ({count}/{q_count})")
+
+    report(f"Building {q_count} two-level FFT background blocks")
+    inverse = FFTBackgroundInverse(space, dtn, layers_per_group=6, report=report_factor,
+                                   batch_layer_rhs=batch_layer_rhs)
     stages["background_setup"] = monotonic()-start
     start = monotonic()
+    report("Checking the background inverse and independent original volume and ports")
     rng = np.random.default_rng(31801)
     probe = rng.normal(size=space.size) + 1j*rng.normal(size=space.size)
     recovered = inverse.solve(probe)
     applied = space.volume_apply(recovered, epsilon=space.background_epsilon)
     applied += dtn.apply_explicit_modes(recovered)
     background_error = relative_defect(applied, probe)
-    original_action_error = relative_defect(action(recovered),
-                                             quadrature_apply(space, recovered)
-                                             + physical_surface_action(space, cfg, modes, recovered))
+    original_action_error = relative_defect(action(recovered), independently_apply(recovered))
     stages["independent_checks"] = monotonic()-start
     report(f"Background inverse true residual {background_error:.9e}")
     report(f"Target tensor vs independent quadrature action {original_action_error:.9e}")
@@ -290,8 +309,9 @@ def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=Fals
     stages["gmres"] = monotonic()-start
 
     start = monotonic()
+    report("Reconstructing the field and evaluating the independent original residual")
     scattered = inverse.solve(y)
-    independent = quadrature_apply(space, scattered) + physical_surface_action(space, cfg, modes, scattered)
+    independent = independently_apply(scattered)
     residual = independent - rhs
     true_rel = relative_defect(independent, rhs)
     finite = bool(np.isfinite(scattered).all() and np.isfinite(true_rel))
@@ -299,6 +319,11 @@ def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=Fals
     numerical_pass = finite and true_rel <= tolerance
     stages["original_residual"] = monotonic()-start
     start = monotonic()
+    if observe_solution is not None:
+        observe_solution(scattered, rhs, residual, true_rel)
+        stages["solution_snapshot"] = monotonic()-start
+    start = monotonic()
+    report("Evaluating every outgoing mode and continuous material absorption")
     observables = modal_observables(space, dtn, scattered, total_field=total_field) if finite else None
     stages["power"] = monotonic()-start
     result = {
@@ -309,6 +334,8 @@ def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=Fals
         "grating_volume_fraction": space.material_fractions.get("block"),
         "material_volume_fractions": space.material_fractions,
         "mode_count": len(modes), "fe_rows": space.size, "xy_fft_block_count": q_count,
+        "minimum_surface_quadrature_points": minimum_surface_order,
+        "batched_exact_layer_rhs": batch_layer_rhs,
         "aliased_port_modes": {str(q): sum(alias[0] == q for alias in dtn.aliases)
                                for q in inverse.blocks},
         "local_factor_count": sum(block.layer_factor_count for block in inverse.blocks.values()),

@@ -96,7 +96,9 @@ def validate_workstation_cgroup(
     if active_path == preparation_path:
         raise ValueError("case cgroup must be separate from the ABI-preflight cgroup")
     from src.runners.pstddm_p6_convergence import ITERATIVE_100GB_CASE_ID, task_cap_for_case_id
-    if tree_limit_bytes not in (TREE_LIMIT_BYTES, 64 << 30, task_cap_for_case_id(ITERATIVE_100GB_CASE_ID)):
+    from src.runners.gate_cd_cartesian_shortwave import task_cap as shortwave_cap
+    if tree_limit_bytes not in (TREE_LIMIT_BYTES, 64 << 30,
+                                task_cap_for_case_id(ITERATIVE_100GB_CASE_ID), shortwave_cap()):
         raise ValueError("unregistered workstation task cap")
     if reserve_bytes < 0 or future_bytes < 0:
         raise ValueError("resource reserves must be nonnegative")

@@ -260,6 +260,11 @@ def _workstation_limits(profile, model, case_id=None):
         'workstation-p6': ('pstddm_p6_convergence_workstation', 64*G, 7200,
                            'budget_ledger_p6.json'),
     }
+    if profile == 'workstation-gate-cd-shortwave':
+        from src.runners.gate_cd_cartesian_shortwave import CASE, CASE_SECONDS, MODEL, task_cap
+        if model != MODEL or case_id != CASE:
+            raise ValueError('shortwave gate_cd profile/model/case mismatch')
+        return task_cap(), CASE_SECONDS, 'budget_ledger_gate_cd_shortwave.json'
     if profile == 'workstation-gate-cd':
         from src.runners.gate_cd_cartesian_fft import (
             CASE_SECONDS, DIRECT_CASE, DIRECT_RETRY_CASE, ITERATIVE_CASE, MODEL, task_cap,
@@ -291,7 +296,7 @@ def _workstation_file_hash(path):
 
 def _workstation_host_reserve(profile):
     """Return the profile's host-available floor; p6 shares its runner constant."""
-    if profile in ('workstation-p6', 'workstation-gate-cd'):
+    if profile in ('workstation-p6', 'workstation-gate-cd', 'workstation-gate-cd-shortwave'):
         from src.runners.pstddm_p6_convergence import HOST_RESERVE_BYTES
         return HOST_RESERVE_BYTES
     if profile == 'workstation':
@@ -300,7 +305,7 @@ def _workstation_host_reserve(profile):
 
 
 def _workstation_disk_floor(profile):
-    return 380_000_000_000 if profile in ('workstation-p6', 'workstation-gate-cd') else 400_000_000_000
+    return 380_000_000_000 if profile in ('workstation-p6', 'workstation-gate-cd', 'workstation-gate-cd-shortwave') else 400_000_000_000
 
 
 def _seed_p6_retry_jit_cache(output, document, runtime, source_hashes, disk_floor):
@@ -397,7 +402,7 @@ def _seed_p6_retry_jit_cache(output, document, runtime, source_hashes, disk_floo
 def _workstation_profile_main(argv=None):
     case_started=time.monotonic()
     parser=argparse.ArgumentParser(description='Native-Linux workstation PSTDDM resource profile.')
-    parser.add_argument('--profile',choices=('workstation','workstation-p6','workstation-gate-cd'),required=True)
+    parser.add_argument('--profile',choices=('workstation','workstation-p6','workstation-gate-cd','workstation-gate-cd-shortwave'),required=True)
     parser.add_argument('input',type=Path)
     parser.add_argument('--scope-root',type=Path,required=True)
     parser.add_argument('--runs-root',type=Path,required=True)
@@ -426,7 +431,8 @@ def _workstation_profile_main(argv=None):
     with lock_path.open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         ledger_path=scope/ledger_name
-        for other_name in ('budget_ledger.json','budget_ledger_p6.json','budget_ledger_gate_cd_13p5.json'):
+        for other_name in ('budget_ledger.json','budget_ledger_p6.json','budget_ledger_gate_cd_13p5.json',
+                           'budget_ledger_gate_cd_shortwave.json'):
             other_path=scope/other_name
             if other_path.exists() and any(row.get('status')=='running'
                                           for row in json.loads(other_path.read_text())):
@@ -444,6 +450,12 @@ def _workstation_profile_main(argv=None):
         cgroup_path,cg=_workstation_cgroup()
         validate_workstation_cgroup(str(cgroup_path),cg,str(runtime['preparation_cgroup']['path']),
                                     tree_limit_bytes=tree_limit)
+        placement = None
+        if args.profile == 'workstation-gate-cd-shortwave':
+            from src.runners.gate_cd_cartesian_shortwave import node1_free_bytes, require_node1_policy
+            placement = require_node1_policy()
+            if node1_free_bytes() < 512 << 20:
+                raise MemoryError('Node 1 staging headroom is insufficient')
         memory=_workstation_meminfo();disk=shutil.disk_usage(scope).free
         if memory['MemAvailable']<host_reserve or disk<disk_floor:
             raise RuntimeError('initial host reserve or profile disk floor failed')
@@ -467,7 +479,7 @@ def _workstation_profile_main(argv=None):
             'initial_cgroup':cg,'initial_MemAvailable_bytes':memory['MemAvailable'],
             'initial_disk_free_bytes':disk,'host_reserve_bytes':host_reserve,
             'tree_limit_bytes':tree_limit,'case_seconds':case_seconds,'profile':args.profile,
-            'ledger_path':str(ledger_path),'staging_reserve_bytes':512<<20})
+            'ledger_path':str(ledger_path),'staging_reserve_bytes':512<<20,'placement':placement})
         env=os.environ.copy();env.update({
             'PSTDDM_WORKSTATION_SUPERVISOR_PID':str(os.getpid()),
             'PSTDDM_WORKSTATION_SCOPE_ROOT':str(scope),'PSTDDM_WORKSTATION_OUTPUT':str(output),
@@ -498,6 +510,10 @@ def _workstation_profile_main(argv=None):
                     phase_record = output/'fft_comparison_phase.json'
                     if phase_record.is_file():
                         sample['fft_comparison_phase'] = json.loads(phase_record.read_text())['phase']
+                    if placement is not None:
+                        sample['node1_free_bytes'] = node1_free_bytes()
+                        if sample['node1_free_bytes'] < 512 << 20:
+                            raise MemoryError('Node 1 crossed the staging headroom floor')
                     samples.append(sample)
                     if rss+(512<<20)>tree_limit:raise RuntimeError('process tree exceeded profile cap with staging reserve')
                     if swap or facts['swap_current_bytes']:raise RuntimeError('task process group/cgroup used swap')
@@ -582,7 +598,7 @@ def _git_branch():
 
 
 if __name__=='__main__':
-    if sys.argv[1:2]==['--profile'] and len(sys.argv)>2 and sys.argv[2] in ('workstation','workstation-p6','workstation-gate-cd'):
+    if sys.argv[1:2]==['--profile'] and len(sys.argv)>2 and sys.argv[2] in ('workstation','workstation-p6','workstation-gate-cd','workstation-gate-cd-shortwave'):
         raise SystemExit(_workstation_profile_main(sys.argv[1:]))
     if sys.argv[1:2]==['--profile'] and len(sys.argv)>2 and sys.argv[2]=='cloud':
         sys.argv=sys.argv[:1]+sys.argv[3:]

@@ -17,18 +17,21 @@ class Elimination:
     interior_boundary: np.ndarray
     boundary_interior: np.ndarray
     schur: np.ndarray
+    stores_response: bool = False
 
     @classmethod
-    def build(cls, interior, interior_boundary, boundary_interior, boundary):
+    def build(cls, interior, interior_boundary, boundary_interior, boundary, *, store_response=False):
         factor = lu_factor(interior, check_finite=False)
         response = lu_solve(factor, interior_boundary, check_finite=False)
-        return cls(factor, interior_boundary, boundary_interior,
-                   boundary - boundary_interior @ response)
+        return cls(factor, response if store_response else interior_boundary, boundary_interior,
+                   boundary - boundary_interior @ response, store_response)
 
     def reduce(self, internal_rhs):
         return self.boundary_interior @ lu_solve(self.factor, internal_rhs, check_finite=False)
 
     def recover(self, internal_rhs, boundary):
+        if self.stores_response:
+            return lu_solve(self.factor, internal_rhs, check_finite=False) - self.interior_boundary @ boundary
         return lu_solve(self.factor, internal_rhs - self.interior_boundary @ boundary,
                         check_finite=False)
 
@@ -58,7 +61,7 @@ def block_phases(space, q):
 class FourierDtn:
     """Independent physical aliases grouped by the discrete FFT indices."""
 
-    def __init__(self, discrete, cfg, modes):
+    def __init__(self, discrete, cfg, modes, *, minimum_order=0):
         self.space = discrete
         self.cfg = cfg
         self.modes = list(modes)
@@ -79,7 +82,7 @@ class FourierDtn:
                 embedding = horizontal_embedding(discrete, block_phases(discrete, q), face=True)
                 axes = (mode.alpha, mode.gamma)
                 half_phase = max(abs(k*width)/2 for k, width in zip(axes, h))
-                points, weights = gauss(max(15, p+6+int(np.ceil(half_phase))))
+                points, weights = gauss(max(minimum_order, 15, p+6+int(np.ceil(half_phase))))
                 face_loads = []
                 for component in (0, 1):
                     load = [values(p, component == j, points).T @ (
@@ -159,20 +162,25 @@ def build_group(schurs):
 class VerticalBlock:
     """Two exact z eliminations and a block-tridiagonal interface solve."""
 
-    def __init__(self, space, dtn, q, layers_per_group, backgrounds):
+    def __init__(self, space, dtn, q, layers_per_group, backgrounds, *, batch_layer_rhs=False):
         embedding = horizontal_embedding(space, block_phases(space, q))
         self.layer_maps, self.faces, sides, interior = layer_rows(space)
         widths = np.diff(space.axes[2])
         layer_cache = {}
         self.layers = []
-        for dz in widths:
+        same_width = {}
+        for z, dz in enumerate(widths):
             if dz not in layer_cache:
                 local = embedding.conj().T @ backgrounds[dz] @ embedding
                 layer_cache[dz] = Elimination.build(
                     local[np.ix_(interior, interior)], local[np.ix_(interior, sides)],
-                    local[np.ix_(sides, interior)], local[np.ix_(sides, sides)])
+                    local[np.ix_(sides, interior)], local[np.ix_(sides, sides)],
+                    store_response=batch_layer_rhs)
+            same_width.setdefault(dz, []).append(z)
             self.layers.append(layer_cache[dz])
         self.layer_factor_count = len(layer_cache)
+        self.layer_batches = (tuple((np.asarray(indices), layer_cache[dz]) for dz, indices in same_width.items())
+                              if batch_layer_rhs else ())
         self.group_ranges = [(lo, min(lo+layers_per_group, len(widths)))
                              for lo in range(0, len(widths), layers_per_group)]
         group_cache = {}
@@ -209,8 +217,18 @@ class VerticalBlock:
         """Keep arbitrary RHS contributions at both elimination levels."""
         faces = rhs[self.faces].copy()
         local_rhs = rhs[self.layer_maps]
-        for z, (layer, b) in enumerate(zip(self.layers, local_rhs)):
-            faces[z:z+2] -= layer.reduce(b).reshape(2, -1)
+        if self.layer_batches:
+            solved = np.empty_like(local_rhs)
+            reductions = np.empty((len(local_rhs), 2, faces.shape[1]), dtype=np.complex128)
+            for indices, layer in self.layer_batches:
+                z = lu_solve(layer.factor, local_rhs[indices].T, check_finite=False).T
+                solved[indices] = z
+                reductions[indices] = (z @ layer.boundary_interior.T).reshape(len(indices), 2, -1)
+            for z, reduction in enumerate(reductions):
+                faces[z:z+2] -= reduction
+        else:
+            for z, (layer, b) in enumerate(zip(self.layers, local_rhs)):
+                faces[z:z+2] -= layer.reduce(b).reshape(2, -1)
 
         groups_rhs = [faces[0], *(faces[hi] for _, hi in self.group_ranges)]
         groups_rhs = np.stack(groups_rhs)
@@ -233,20 +251,26 @@ class VerticalBlock:
 
         result = np.empty(self.size, dtype=np.complex128)
         result[self.faces] = faces
-        for z, (layer, b) in enumerate(zip(self.layers, local_rhs)):
-            result[self.layer_maps[z]] = layer.recover(b, faces[z:z+2].ravel())
+        if self.layer_batches:
+            for indices, layer in self.layer_batches:
+                boundary = np.concatenate((faces[indices], faces[indices+1]), axis=1)
+                result[self.layer_maps[indices]] = solved[indices] - boundary @ layer.interior_boundary.T
+        else:
+            for z, (layer, b) in enumerate(zip(self.layers, local_rhs)):
+                result[self.layer_maps[z]] = layer.recover(b, faces[z:z+2].ravel())
         return result
 
 
 class FFTBackgroundInverse:
-    def __init__(self, space, dtn, *, layers_per_group, report=None):
+    def __init__(self, space, dtn, *, layers_per_group, report=None, batch_layer_rhs=False):
         self.space = space
         h = tuple(np.diff(ax)[0] for ax in space.axes[:2])
         backgrounds = {dz: dense_cell_matrix(space, (*h, dz), space.background_epsilon)
                        for dz in set(np.diff(space.axes[2]))}
         self.blocks = {}
         for q in np.ndindex(space.shape[:2]):
-            self.blocks[q] = VerticalBlock(space, dtn, q, layers_per_group, backgrounds)
+            self.blocks[q] = VerticalBlock(space, dtn, q, layers_per_group, backgrounds,
+                                           batch_layer_rhs=batch_layer_rhs)
             if report is not None:
                 report(q)
 

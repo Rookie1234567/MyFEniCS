@@ -1,0 +1,71 @@
+{
+  "scope": "1D incident S-polarized scalar branch only, no 3D PDE",
+  "ny": {
+    "5": {
+      "phase_per_cell": 88.04778503207456,
+      "physical_branch": 5,
+      "l2_overlap": 0.040742845910515094,
+      "k_squared": 77.52412449054411,
+      "discrete_k_squared": 13.034302119502902,
+      "relative_k_error": -0.5899607254739501,
+      "inferred_air_kz_squared": 64.5089538289688,
+      "analytic_air_kz": 0.13831651357515276,
+      "relative_air_kz_error": 57.06787936018145
+    },
+    "64": {
+      "phase_per_cell": 6.878733205630824,
+      "physical_branch": 2,
+      "l2_overlap": 0.9999196124468692,
+      "k_squared": 77.52412449054411,
+      "discrete_k_squared": 77.5849903775505,
+      "relative_k_error": 0.0003924839223197196,
+      "inferred_air_kz_squared": -0.04173442907880087,
+      "analytic_air_kz": 0.13831651357515276,
+      "relative_air_kz_error": null
+    },
+    "100": {
+      "phase_per_cell": 4.4023892516037275,
+      "physical_branch": 1,
+      "l2_overlap": 0.9999997838311855,
+      "k_squared": 77.52412449054411,
+      "discrete_k_squared": 77.52462105614484,
+      "relative_k_error": 3.202646974953538e-06,
+      "inferred_air_kz_squared": 0.01863489232685822,
+      "analytic_air_kz": 0.13831651357515276,
+      "relative_air_kz_error": -0.013063046621234364
+    },
+    "128": {
+      "phase_per_cell": 3.439366602815412,
+      "physical_branch": 1,
+      "l2_overlap": 0.999999992571887,
+      "k_squared": 77.52412449054411,
+      "discrete_k_squared": 77.52415411295189,
+      "relative_k_error": 1.9105281845455124e-07,
+      "inferred_air_kz_squared": 0.019101835519805377,
+      "analytic_air_kz": 0.13831651357515276,
+      "relative_air_kz_error": -0.0007744805263911747
+    },
+    "160": {
+      "phase_per_cell": 2.75149328225233,
+      "physical_branch": 0,
+      "l2_overlap": 0.9999999996567742,
+      "k_squared": 77.52412449054411,
+      "discrete_k_squared": 77.52412669527526,
+      "relative_k_error": 1.4219645461110986e-08,
+      "inferred_air_kz_squared": 0.019129253196439322,
+      "analytic_air_kz": 0.13831651357515276,
+      "relative_air_kz_error": -5.7622233418874735e-05
+    },
+    "240": {
+      "phase_per_cell": 1.8343288548348866,
+      "physical_branch": 0,
+      "l2_overlap": 0.9999999999987645,
+      "k_squared": 77.52412449054411,
+      "discrete_k_squared": 77.52412450892048,
+      "relative_k_error": 1.185203046816241e-10,
+      "inferred_air_kz_squared": 0.019131439551216545,
+      "analytic_air_kz": 0.13831651357515276,
+      "relative_air_kz_error": -4.802658887248512e-07
+    }
+  }
+}
