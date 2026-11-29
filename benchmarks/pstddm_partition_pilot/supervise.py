@@ -476,8 +476,10 @@ def _workstation_profile_main(argv=None):
         window_deadline = None
         sample_streamed_io = False
         if args.profile == 'workstation-gate-cd-shortwave':
-            from src.runners.gate_cd_shortwave_window import CASE_LIMITS, STREAMED_BANK_CASE, WINDOW_SECONDS, case_window
-            sample_streamed_io = case_id == STREAMED_BANK_CASE
+            from src.runners.gate_cd_shortwave_window import (
+                CASE_LIMITS, STREAMED_BANK_CASE, STREAMED_QREFINE_CASE, WINDOW_SECONDS, case_window,
+            )
+            sample_streamed_io = case_id in (STREAMED_BANK_CASE, STREAMED_QREFINE_CASE)
             if case_id in CASE_LIMITS:
                 case_seconds, window = case_window(case_id, entry_utc, ledger)
                 cumulative_seconds = WINDOW_SECONDS
