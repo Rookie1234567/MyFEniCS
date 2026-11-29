@@ -1,0 +1,241 @@
+{
+  "identity": {
+    "geometry_sha256": "bb2072f99f83273968288dbda0cd3acbdea0611956d0830367730d9035ed00b8",
+    "material_sha256": "e93d059b5aba540242b8b56590ca539b2f9f79a0e3dc788b3de4a90ec86bb1ad",
+    "vendor": "/home/fenics/Projects/multiphysics/multiphysics/cem/torcwa",
+    "solver_sha256": "f74ccdd75182dd3e0cef10567bd7b45e995e8992fb223efc4a7295602d2aeef5",
+    "eigen_helper_sha256": "d18faa5d2306d2387f200af964adc5d14f87dbfe450f5c189591d27770f3d50c",
+    "adapter_sha256": "77b7667387af31806143373ed2bb60dd9ecddf5ec2b1f0ec0312cada6c25fadd",
+    "torch_version": "2.10.0+cu128",
+    "lambda_nm": 13.5,
+    "theta_deg": 89.1,
+    "phi_deg": 84.0,
+    "polarization": "S",
+    "n_k": {
+      "Air": [
+        1,
+        0
+      ],
+      "Si": [
+        0.9992957910745066,
+        0.0018312049682622838
+      ],
+      "SiO2": [
+        0.97818,
+        0.01077
+      ],
+      "SiN": [
+        0.98071,
+        0.00626
+      ],
+      "SiGe": [
+        0.9977376441588043,
+        0.013489603972796213
+      ]
+    },
+    "layers": 39,
+    "flat_R": 0.5611086080856432,
+    "analytic_flat_R": 0.561108608085778,
+    "criterion": "Two successive paired order changes at most 2e-5 absolute R; two independent x/y refinements and a final refinement must confirm this scale."
+  },
+  "order_checks": [
+    {
+      "mx": 2,
+      "my": 2,
+      "harmonics": 25,
+      "form": "pixel_exact",
+      "R00": 0.8972447483605016,
+      "R00_s": 0.8972440984940528,
+      "R00_p": 6.49866448762836e-07,
+      "r_s": [
+        -0.8344927277712892,
+        -0.44818075124985646
+      ],
+      "r_p": [
+        -0.0007871111693332379,
+        -0.00017413344272051526
+      ],
+      "seconds": 0.5716110449284315,
+      "peak_process_rss_bytes": 808427520
+    },
+    {
+      "mx": 4,
+      "my": 4,
+      "harmonics": 81,
+      "form": "pixel_exact",
+      "R00": 0.8972517285884115,
+      "R00_s": 0.8972510815797076,
+      "R00_p": 6.470087040020396e-07,
+      "r_s": [
+        -0.834454969200048,
+        -0.4482588381248656
+      ],
+      "r_p": [
+        -0.0007845114754973003,
+        -0.00017762446006980114
+      ],
+      "seconds": 9.706170042045414,
+      "peak_process_rss_bytes": 1075068928
+    },
+    {
+      "mx": 6,
+      "my": 6,
+      "harmonics": 169,
+      "form": "pixel_exact",
+      "R00": 0.8972669888198455,
+      "R00_s": 0.8972663424161275,
+      "R00_p": 6.464037180292483e-07,
+      "r_s": [
+        -0.8344978396889573,
+        -0.4481960485887741
+      ],
+      "r_p": [
+        -0.0007841966932458782,
+        -0.00017731120757436187
+      ],
+      "seconds": 66.17834854964167,
+      "peak_process_rss_bytes": 2772582400
+    },
+    {
+      "mx": 6,
+      "my": 7,
+      "harmonics": 195,
+      "form": "pixel_exact",
+      "R00": 0.897265692543685,
+      "R00_s": 0.8972650461347725,
+      "R00_p": 6.4640891256124e-07,
+      "r_s": [
+        -0.8344973876346152,
+        -0.4481954441599952
+      ],
+      "r_p": [
+        -0.0007842057462030117,
+        -0.00017728581495262866
+      ],
+      "seconds": 97.90691434033215,
+      "peak_process_rss_bytes": 3500032000
+    },
+    {
+      "mx": 7,
+      "my": 6,
+      "harmonics": 195,
+      "form": "pixel_exact",
+      "R00": 0.8972690072378869,
+      "R00_s": 0.8972683617823269,
+      "R00_p": 6.454555600388755e-07,
+      "r_s": [
+        -0.8345222394508269,
+        -0.44815286861103953
+      ],
+      "r_p": [
+        -0.0007836027977761046,
+        -0.0001772631246377454
+      ],
+      "seconds": 189.10174714121968,
+      "peak_process_rss_bytes": 3478302720
+    },
+    {
+      "mx": 7,
+      "my": 7,
+      "harmonics": 225,
+      "form": "pixel_exact",
+      "R00": 0.8972677403256042,
+      "R00_s": 0.8972670948648883,
+      "R00_p": 6.454607159229007e-07,
+      "r_s": [
+        -0.8345218015961979,
+        -0.44815227046788936
+      ],
+      "r_p": [
+        -0.0007836118595667084,
+        -0.0001772376073786428
+      ],
+      "seconds": 182.18868659902364,
+      "peak_process_rss_bytes": 4314128384
+    },
+    {
+      "mx": 7,
+      "my": 7,
+      "harmonics": 225,
+      "form": "vendor_raster",
+      "R00": 0.8972679546299882,
+      "R00_s": 0.8972673091427672,
+      "R00_p": 6.454872210619685e-07,
+      "r_s": [
+        -0.8345215563032562,
+        -0.4481529663049865
+      ],
+      "r_p": [
+        -0.0007836281482016273,
+        -0.00017724036337148782
+      ],
+      "seconds": 191.29712196905166,
+      "peak_process_rss_bytes": 4437008384
+    }
+  ],
+  "convergence": {
+    "reference": {
+      "mx": 7,
+      "my": 7,
+      "harmonics": 225,
+      "form": "pixel_exact",
+      "R00": 0.8972677403256042,
+      "R00_s": 0.8972670948648883,
+      "R00_p": 6.454607159229007e-07,
+      "r_s": [
+        -0.8345218015961979,
+        -0.44815227046788936
+      ],
+      "r_p": [
+        -0.0007836118595667084,
+        -0.0001772376073786428
+      ],
+      "seconds": 182.18868659902364,
+      "peak_process_rss_bytes": 4314128384
+    },
+    "checked_max_change": 2.018418041482839e-06,
+    "last_three": [
+      0.8972447483605016,
+      0.8972517285884115,
+      0.8972669888198455
+    ],
+    "raster_delta": 2.1430438401637275e-07
+  },
+  "supervision": {
+    "exit": 0,
+    "reason": null,
+    "peak_sampled_cgroup_B": 4215750656,
+    "min_host_available_B": 430690213888,
+    "wall_s": 745.2165662935004
+  },
+  "matched_FEM_direct": {
+    "surface_reflectance": {
+      "R00": 0.897621960503188,
+      "signed_difference_from_RCWA": 0.0003542201775837972,
+      "absolute_error_relative_to_RCWA": 0.0003947764548575616
+    },
+    "volume_reflectance": {
+      "R00": 0.8913823797145489,
+      "signed_difference_from_RCWA": -0.005885360611055268,
+      "absolute_error_relative_to_RCWA": 0.006559202283277859
+    }
+  },
+  "ratio_of_absolute_differences": 16.614978432906973,
+  "FEM_evidence_sha256": "ebdd07aa3fa803fefb7b5bce416174a0d9dd4b2b42806ed3a6f0d63cdac36d85",
+  "evidence_path": "/home/fenics/Projects/laptop_share/benchmarks/artifacts/pstddm_workstation/rcwa_gate_cd_13p5_zero_order",
+  "raw_sha256": {
+    "pixel_exact_2_2.json": "b93894ebe52cf0de7c7c198351731d2451a020b8a628f36a6afeb700d1d95b04",
+    "pixel_exact_4_4.json": "0faca49d2d4cf966951af87c5a4c0a10c92a79fd2ec6ba7cc4dff1eb3788b4c2",
+    "pixel_exact_6_6.json": "01d7df40fafa1e08072643c29f904df65861be51c81a8e340d490d19632d7b40",
+    "pixel_exact_6_7.json": "3805aa2bc22d0c4a9069d65a75a01130c16df5a8d65719a8e78df39651775510",
+    "pixel_exact_7_6.json": "df296ea861a06dea486f768cb869bc61b8c471fc1cc3f53a3139b134f1ddce11",
+    "pixel_exact_7_7.json": "acf9f31804d82660348f4373e9bb41362f12f641f5f796c1c9c6ce2bae5eaba3",
+    "vendor_raster_7_7.json": "05ff201c5eff8fdc4693151b8db319e6bb9c9a517b0affce184ac211f5a7ae8f",
+    "identity.json": "5a403718e22b0f9e56ec64ea66eb20979561a32223b00ad026509bcb272308a8",
+    "converged.json": "3a9fa4da37aec05299d4df3e8145e12c924a4188553933e7292f26ed0129409b",
+    "supervision.json": "2cec1301d5591b46ce688e8381a1b86b852d447bfd9c2d6c3f5416797971dcb8",
+    "run.py": "77b7667387af31806143373ed2bb60dd9ecddf5ec2b1f0ec0312cada6c25fadd",
+    "monitor.py": "cae12911b2910e48eb6398345d3fce99d86a2355b8855cade9983698aa2392be",
+    "scan.log": "1d20fc1844a9e4d3648f8fd7618821f511c658035677c1908cbf3126832dcae8"
+  }
+}
