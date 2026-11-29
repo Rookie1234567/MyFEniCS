@@ -34,3 +34,11 @@ The supervised three-direction correction consumed the saved step-1 physical fie
 The longer solve starts from the independently replayed layer-background step-1 field. It solves the correction equation with the same physical boundary conditions, original incident RHS norm and final independent residual and energy tests. The node-1 service uses source `f45813adc978c4b5bdfbd92aab30d4753ad290db` and input SHA-256 `7eee14c4da74324d67d1d7fd50a333e36c76951f73bec0686c910f2e0fab5aaa`. Its fixed campaign deadline is 2026-11-30 12:38:53 UTC.
 
 [Three-sector numerical and resource record](outcomes/records/gate_cd_selected_three_result.json)
+
+## Resident-bank continuation on the shared host
+
+The new service independently reproduced the adopted physical field's relative residual of 0.6100206795. The last complete progress record lists 880 of 1,280 background blocks. At 2026-11-29 14:57:39 UTC the watchdog stopped the service after host available memory reached 406,824,886,272 B. This was 1,197,006,848 B below the 380 GiB reserve. The complete attempt cost 3,980.913 s. The sampled cgroup peak was 171,618,574,336 B and the peak sampled process-tree RSS was 171,709,730,816 B. The later systemd query returned 168,876,789,760 B. Task swap was zero and the process group was empty after cleanup.
+
+All factors from this attempt existed only in process memory. GMRES completed zero new steps and there are no new reflection efficiencies. The earlier verified step-1 electric field remains available for continuation. The 300 GB task limit and shared-host reserve remain in force.
+
+[Verified termination, resources, field identity and raw evidence hashes](outcomes/records/gate_cd_shortwave_long_terminal.json)

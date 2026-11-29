@@ -1,0 +1,75 @@
+{
+  "case_id": "gate_cd_z10_pose0_0p7135_p6_layered_continuation_from_saved_field",
+  "source_sha": "f45813adc978c4b5bdfbd92aab30d4753ad290db",
+  "input_sha256": "7eee14c4da74324d67d1d7fd50a333e36c76951f73bec0686c910f2e0fab5aaa",
+  "terminal_status": "CONTROLLED_STOP",
+  "terminal_reason": "controlled_stop:RuntimeError:host MemAvailable crossed 380 GiB reserve",
+  "wall_seconds": 3980.912738358602,
+  "started_utc": "2026-11-29T13:51:19.258514+00:00",
+  "ended_utc": "2026-11-29T14:57:39.271338+00:00",
+  "remaining_descendants": [],
+  "runtime": {
+    "anonymous_mapping_policies": [
+      "bind:1"
+    ],
+    "cpu_affinity": [
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47
+    ]
+  },
+  "sampled_peak_cgroup_bytes": 171618574336,
+  "sampled_peak_tree_rss_bytes": 171709730816,
+  "task_swap_peak_bytes": 0,
+  "systemd_memory_peak_bytes": 168876789760,
+  "min_host_available_bytes": 406824886272,
+  "min_disk_available_bytes": 2747044077568,
+  "resource_checks": {
+    "task_cap_enforced": true,
+    "observed_memory_within_cap": true,
+    "host_headroom": false,
+    "disk_headroom": true,
+    "zero_task_swap": true,
+    "node1": true,
+    "cleanup": true
+  },
+  "resource_checks_verified": false,
+  "scope": "Read back supervisor, manifest, resource samples and last completed block log; no terminal solution or diffraction outputs were available.",
+  "official_qualification_verified": false,
+  "last_logged_block": [
+    6,
+    111,
+    880,
+    1280
+  ],
+  "host_reserve_bytes": 408021893120,
+  "host_shortfall_at_minimum_bytes": 1197006848,
+  "evidence_hashes": {
+    "supervision.json": "a7fe86832e3f3d9ca50fc301da4ef99152b46f9076b51d6f17c006acd490f6d0",
+    "resource_samples.json": "3453b70152698fbe7bebaabf9901699f928444b2d882aa0540e4476ea5c87b1f",
+    "run_manifest.json": "f51e8f73cbe11c741b72b4cd6f41f950da310b89c30087c8bc8c43d1e06ede67"
+  },
+  "latest_closed_stdout_sha256": "fc8d77159a0d2cafb36d1bfc966761432329daa6e2315e42c8cf8584aeb67ae9",
+  "initial_field_adoption_sha256": "10314567c62e6eeb1f2f967ff8f27a529db5bf50066e78ee5007cd5ff1c6a360"
+}
