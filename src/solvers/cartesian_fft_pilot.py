@@ -272,6 +272,24 @@ def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=Fals
     stages["port_and_rhs"] = monotonic()-start
     report(f"Ports {len(modes)}, independent FE rows {space.size}, RHS norm {np.linalg.norm(rhs):.9e}")
 
+    iteration_rhs = rhs
+    start_ratio = 1.
+    if initial_physical_field is not None:
+        began = monotonic()
+        if (initial_physical_field.shape != rhs.shape or initial_physical_field.dtype != rhs.dtype
+                or not np.isfinite(initial_physical_field).all()):
+            raise ValueError("Initial physical field differs from the target coefficient space")
+        admit("restart_original_residual", 6*rhs.nbytes, estimate_basis={
+            "includes": "donor field pages, independent original action and residual",
+        })
+        iteration_rhs = rhs - independently_apply(initial_physical_field)
+        start_ratio = float(np.linalg.norm(iteration_rhs) / np.linalg.norm(rhs))
+        if (initial_residual_expected is None or not np.isfinite([start_ratio, initial_residual_expected]).all()
+                or abs(start_ratio - initial_residual_expected) > 1e-11):
+            raise ArithmeticError("Initial field failed independent donor residual replay")
+        stages["initial_field_true_residual"] = monotonic()-began
+        report(f"Original residual on the adopted physical field {start_ratio:.9e}")
+
     def action(vector):
         return space.volume_apply(vector) + space.from_sectors(
             dtn.apply_in_sectors(space.to_sectors(vector)))
@@ -426,24 +444,6 @@ def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=Fals
 
     gmres_seconds = {"action": 0., "background_inverse": 0.}
     calls = {"action": 0, "background_inverse": 0}
-
-    iteration_rhs = rhs
-    start_ratio = 1.
-    if initial_physical_field is not None:
-        began = monotonic()
-        if (initial_physical_field.shape != rhs.shape or initial_physical_field.dtype != rhs.dtype
-                or not np.isfinite(initial_physical_field).all()):
-            raise ValueError("Initial physical field differs from the target coefficient space")
-        admit("restart_original_residual", 6*rhs.nbytes, estimate_basis={
-            "includes": "donor field pages, independent original action and residual",
-        })
-        iteration_rhs = rhs - independently_apply(initial_physical_field)
-        start_ratio = float(np.linalg.norm(iteration_rhs) / np.linalg.norm(rhs))
-        if (initial_residual_expected is None or not np.isfinite([start_ratio, initial_residual_expected]).all()
-                or abs(start_ratio - initial_residual_expected) > 1e-11):
-            raise ArithmeticError("Initial field failed independent donor residual replay")
-        stages["initial_field_true_residual"] = monotonic()-began
-        report(f"Original residual on the adopted physical field {start_ratio:.9e}")
 
     def full_field(correction):
         if initial_physical_field is not None:

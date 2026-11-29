@@ -3,10 +3,11 @@ from datetime import datetime, timezone
 from math import floor, isfinite
 
 SELECTED_CASE = "gate_cd_z10_pose0_0p7135_p6_selected_x_residual_correction"
+CONTINUATION_CASE = "gate_cd_z10_pose0_0p7135_p6_layered_continuation_from_saved_field"
 START_UTC = "2026-11-29T12:38:53+00:00"
 END_UTC = "2026-11-30T12:38:53+00:00"
 WINDOW_SECONDS = 86400
-CASE_LIMITS = {SELECTED_CASE: 1800}
+CASE_LIMITS = {SELECTED_CASE: 1800, CONTINUATION_CASE: WINDOW_SECONDS}
 
 
 def case_window(case_id, entry, ledger):

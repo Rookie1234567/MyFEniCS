@@ -16,7 +16,7 @@ from src.common.modes_3d import (PortMode3D, is_propagating, mode_eh_vectors,
 from src.common.strict_json import atomic_json
 from src.io.input_loader import load_dat_input
 from src.runners.gate_cd_shortwave_window import (
-    CASE_LIMITS, END_UTC, SELECTED_CASE, START_UTC, validate_handoff_window,
+    CASE_LIMITS, CONTINUATION_CASE, END_UTC, SELECTED_CASE, START_UTC, validate_handoff_window,
 )
 from src.runners.pstddm_fft_background import file_sha, save_arrays
 from src.runners.pstddm_p6_convergence import (
@@ -31,7 +31,7 @@ PROFILE = "workstation-gate-cd-shortwave"
 CASE = "gate_cd_z10_pose0_0p7135_p6_fft_nx10_ny128_nz32"
 REFINED_CASE = CASE + "_same_factor_refinement"
 LAYERED_CASE = CASE + "_layered_background"
-CASE_IDS = (CASE, REFINED_CASE, LAYERED_CASE, SELECTED_CASE)
+CASE_IDS = (CASE, REFINED_CASE, LAYERED_CASE, SELECTED_CASE, CONTINUATION_CASE)
 SELECTED_DONOR = {
     "donor_case_id": LAYERED_CASE, "donor_step": 1,
     "donor_source_sha":"8bd88c1c3283cb2e739298b0229dc3276f23ccd2",
@@ -91,6 +91,12 @@ def donor_plan(document):
                         mode="selected_x_sector_residual_correction",
                         background_permittivity_model="z_slab_horizontal_volume_average",
                         **SELECTED_DONOR)
+    if document.get("case_id") == CONTINUATION_CASE:
+        from src.runners.gate_cd_physical_continuation import validate_continuation_identity
+
+        initial = validate_continuation_identity(document,LAYERED_CASE,SELECTED_CASE)
+        expected = dict(FIELDS,case_id=CONTINUATION_CASE,background_refinement_steps=1,
+                        background_permittivity_model="z_slab_horizontal_volume_average",**initial)
     if document != expected:
         raise ValueError("Shortwave trial differs from frozen geometry, mesh, modes or residual contract")
     raw = RECORD.read_bytes()
@@ -235,7 +241,7 @@ def run_gate_cd_shortwave(input_path, *, dry_run=False):
         },
     }
     layer_keys = None
-    if case["case_id"] in (LAYERED_CASE,SELECTED_CASE):
+    if case["case_id"] in (LAYERED_CASE,SELECTED_CASE,CONTINUATION_CASE):
         from src.solvers.cartesian_fft_background import layered_bank_budget
         from src.solvers.gate_cd_continuous_cartesian import exact_layer_profile
 
@@ -244,11 +250,15 @@ def run_gate_cd_shortwave(input_path, *, dry_run=False):
         approx = SimpleNamespace(degree=case["degree"], nsectors=manifest["background_blocks"],
                                  local_size=n_local)
         planned, inventory = layered_bank_budget(approx, layer_keys)
-        if case["case_id"] == LAYERED_CASE:
+        if case["case_id"] in (LAYERED_CASE,CONTINUATION_CASE):
             manifest["layered_background_budget"] = {
                 **inventory, "additional_bank_bytes": planned,
                 "future_krylov_and_scratch_bytes": 45*16*counts["independent_fe_rows"],
             }
+            if case["case_id"] == CONTINUATION_CASE:
+                manifest["case_seconds"] = CASE_LIMITS[CONTINUATION_CASE]
+                manifest["case_seconds_scope"] = "upper_limit_confirmed_in_supervised_handoff"
+                manifest["shortwave_window"] = {"start_utc":START_UTC,"end_utc":END_UTC}
         else:
             manifest["case_seconds"] = CASE_LIMITS[SELECTED_CASE]
             manifest["shortwave_window"] = {"start_utc":START_UTC,"end_utc":END_UTC}
@@ -269,8 +279,8 @@ def run_gate_cd_shortwave(input_path, *, dry_run=False):
     output = Path(os.environ["PSTDDM_WORKSTATION_OUTPUT"]).resolve(strict=True)
     handoff = validate_supervisor_handoff(loaded.source_path,case["case_id"],loaded.input_sha256,
                                          scope,output,parent_pid=os.getppid())
-    if case["case_id"] == SELECTED_CASE:
-        case_seconds = validate_handoff_window(handoff, SELECTED_CASE)
+    if case["case_id"] in (SELECTED_CASE,CONTINUATION_CASE):
+        case_seconds = validate_handoff_window(handoff,case["case_id"])
         manifest["shortwave_window"] = handoff["shortwave_window"]
     else:
         case_seconds = CASE_SECONDS
@@ -309,6 +319,21 @@ def run_gate_cd_shortwave(input_path, *, dry_run=False):
         return run_selected_correction(space,cfg,modes,layer_keys,case,manifest,scope,output,
                                        admit,geometry_seconds)
 
+    initial_field = None
+    initial_relative = None
+    if case["case_id"] == CONTINUATION_CASE:
+        from src.runners.gate_cd_physical_continuation import adopt_physical_field
+
+        admit("shortwave_adopt_physical_initial_field", 2*16*space.size+(64<<20), estimate_basis={
+            "includes":"saved source page cache, selected NPZ or read-only field and hash workspace",
+        })
+        initial_field,initial_proof = adopt_physical_field(scope/"runs",case,manifest)
+        initial_relative = initial_proof["initial_independent_residual_on_original_rhs"]
+        atomic_json(output/"initial_field_adoption.json",{
+            **initial_proof,"source_sha":handoff["source_sha"],"input_sha256":loaded.input_sha256,
+            "gate":"pending fresh independent original A replay in solver",
+        })
+
     def observe_solution(solution, rhs, residual, true_rel):
         # Preserve the complete residual evidence before potentially long loss integration.
         global_rows = len(solution)
@@ -341,6 +366,8 @@ def run_gate_cd_shortwave(input_path, *, dry_run=False):
         background_refinement=case.get("background_refinement_steps") == 1,
         layer_keys=layer_keys, observe_restart_field=restart_observer,
         observe_incident_background=incident_observer,
+        initial_physical_field=initial_field, initial_residual_expected=initial_relative,
+        max_steps=case.get("max_outer_steps",100),
         observe_background_checks=(lambda record: atomic_json(output/"background_qualification.json", record))
         if case.get("background_refinement_steps") == 1 else None,
     )
