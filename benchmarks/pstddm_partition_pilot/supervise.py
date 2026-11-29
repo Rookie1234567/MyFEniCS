@@ -401,6 +401,7 @@ def _seed_p6_retry_jit_cache(output, document, runtime, source_hashes, disk_floo
 
 def _workstation_profile_main(argv=None):
     case_started=time.monotonic()
+    entry_utc=datetime.datetime.now(datetime.timezone.utc)
     parser=argparse.ArgumentParser(description='Native-Linux workstation PSTDDM resource profile.')
     parser.add_argument('--profile',choices=('workstation','workstation-p6','workstation-gate-cd','workstation-gate-cd-shortwave'),required=True)
     parser.add_argument('input',type=Path)
@@ -442,7 +443,18 @@ def _workstation_profile_main(argv=None):
             raise RuntimeError('an unfinished attempt is already reserved')
         if len(ledger)>=10:raise RuntimeError('shared ten-attempt budget is exhausted')
         previous=sum(float(row.get('wall_seconds',0.)) for row in ledger)
-        if previous+case_seconds>21600:raise RuntimeError('not enough cumulative time remains for a full case reserve')
+        cumulative_seconds = 21600
+        window_fields = {}
+        window_deadline = None
+        if args.profile == 'workstation-gate-cd-shortwave':
+            from src.runners.gate_cd_shortwave_window import CASE_LIMITS, WINDOW_SECONDS, case_window
+            if case_id in CASE_LIMITS:
+                case_seconds, window = case_window(case_id, entry_utc, ledger)
+                cumulative_seconds = WINDOW_SECONDS
+                previous = window['prior_overlap_seconds']
+                window_deadline = datetime.datetime.fromisoformat(window['end_utc']).timestamp()
+                window_fields = {'shortwave_window': window}
+        if previous+case_seconds>cumulative_seconds:raise RuntimeError('not enough cumulative time remains for a full case reserve')
         from src.runners.pstddm_workstation_case import (
             qualified_native_runtime_receipt, validate_workstation_cgroup,
         )
@@ -467,7 +479,7 @@ def _workstation_profile_main(argv=None):
         hashes={path:hashlib.sha256((ROOT/path).read_bytes()).hexdigest() for path in tracked}
         input_sha=hashlib.sha256(input_path.read_bytes()).hexdigest()
         reservation={'case_id':case_id,'status':'running','reserved_seconds':case_seconds,'wall_seconds':0.,
-                     'profile':args.profile,'ledger_path':str(ledger_path),
+                     'profile':args.profile,'ledger_path':str(ledger_path),**window_fields,
                      'source_sha':sha,'input_sha256':input_sha,
                      'started_utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),
                      'supervisor_pid':os.getpid(),'branch':'task40extra_dot_parallel_cloud'}
@@ -479,7 +491,7 @@ def _workstation_profile_main(argv=None):
             'initial_cgroup':cg,'initial_MemAvailable_bytes':memory['MemAvailable'],
             'initial_disk_free_bytes':disk,'host_reserve_bytes':host_reserve,
             'tree_limit_bytes':tree_limit,'case_seconds':case_seconds,'profile':args.profile,
-            'ledger_path':str(ledger_path),'staging_reserve_bytes':512<<20,'placement':placement})
+            'ledger_path':str(ledger_path),'staging_reserve_bytes':512<<20,'placement':placement,**window_fields})
         env=os.environ.copy();env.update({
             'PSTDDM_WORKSTATION_SUPERVISOR_PID':str(os.getpid()),
             'PSTDDM_WORKSTATION_SCOPE_ROOT':str(scope),'PSTDDM_WORKSTATION_OUTPUT':str(output),
@@ -522,7 +534,8 @@ def _workstation_profile_main(argv=None):
                                                 tree_limit_bytes=tree_limit)
                     if mem['MemAvailable']<host_reserve:raise RuntimeError(f'host MemAvailable crossed {host_reserve//G} GiB reserve')
                     if free<disk_floor:raise RuntimeError('task disk free space crossed profile floor')
-                    if elapsed>=case_seconds or previous+elapsed>=21600:raise RuntimeError('case/shared wall budget reached')
+                    if (elapsed>=case_seconds or previous+elapsed>=cumulative_seconds
+                            or (window_deadline is not None and time.time()>=window_deadline)):raise RuntimeError('case/shared wall budget reached')
                     if int(elapsed)%15==0 and (len(samples)==1 or int(samples[-2]['elapsed_seconds'])!=int(elapsed)):
                         print(json.dumps({'heartbeat_seconds':round(elapsed,1),'rss_bytes':rss,
                                           'available_bytes':mem['MemAvailable'],'disk_free_bytes':free}),flush=True)
@@ -568,7 +581,7 @@ def _workstation_profile_main(argv=None):
                 'final_disk_free_bytes':free,'final_cgroup':final_cg,
                 'remaining_descendants':remaining,
                 'final_cgroup_swap_current_bytes':final_cg['swap_current_bytes'],
-                'budget_limits':{'attempt_count':10,'cumulative_seconds':21600,'case_seconds':case_seconds,
+                'budget_limits':{'attempt_count':10,'cumulative_seconds':cumulative_seconds,'case_seconds':case_seconds,
                     'tree_bytes':tree_limit,'staging_reserve_bytes':512<<20,
                     'host_reserve_bytes':host_reserve,'disk_floor_bytes':disk_floor},'command':command}
         _workstation_json(output/'resource_samples.json',samples)
@@ -581,7 +594,8 @@ def _workstation_profile_main(argv=None):
         _workstation_json(output/'artifact_hashes.json',artifacts)
         record['wall_seconds']=time.monotonic()-case_started
         record['wall_scope']='supervisor entry through cleanup and required artifact hashing'
-        if record['wall_seconds']>=case_seconds or previous+record['wall_seconds']>=21600:
+        if (record['wall_seconds']>=case_seconds or previous+record['wall_seconds']>=cumulative_seconds
+                or (window_deadline is not None and time.time()>=window_deadline)):
             record['status']='CONTROLLED_STOP'
             record['stop_reason']=(record['stop_reason'] or '')+' closeout_exceeded_case_or_shared_budget'
         _workstation_json(output/'supervision.json',record)

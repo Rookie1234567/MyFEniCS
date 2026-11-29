@@ -15,6 +15,9 @@ from src.common.modes_3d import (PortMode3D, is_propagating, mode_eh_vectors,
                                 mode_power, near_rayleigh, polarization_basis_3d, positive_sqrt)
 from src.common.strict_json import atomic_json
 from src.io.input_loader import load_dat_input
+from src.runners.gate_cd_shortwave_window import (
+    CASE_LIMITS, END_UTC, SELECTED_CASE, START_UTC, validate_handoff_window,
+)
 from src.runners.pstddm_fft_background import file_sha, save_arrays
 from src.runners.pstddm_p6_convergence import (
     DISK_RESERVE_BYTES, THREAD_VARIABLES, _admission_callback,
@@ -28,7 +31,14 @@ PROFILE = "workstation-gate-cd-shortwave"
 CASE = "gate_cd_z10_pose0_0p7135_p6_fft_nx10_ny128_nz32"
 REFINED_CASE = CASE + "_same_factor_refinement"
 LAYERED_CASE = CASE + "_layered_background"
-CASE_IDS = (CASE, REFINED_CASE, LAYERED_CASE)
+CASE_IDS = (CASE, REFINED_CASE, LAYERED_CASE, SELECTED_CASE)
+SELECTED_DONOR = {
+    "donor_case_id": LAYERED_CASE, "donor_step": 1,
+    "donor_source_sha":"8bd88c1c3283cb2e739298b0229dc3276f23ccd2",
+    "donor_input_sha256":"f91cd73a023fa37f0b2b85d1059fbd1845224ae16cda6448cdaca1a9e22a3f0d",
+    "donor_receipt_sha256":"99eab4ce168c667b79a761bb9c7d9e31968d940db6d5ea02a971690ca033b058",
+    "donor_field_sha256":"bebdb51f04fb11854c26237a9ad82493a26eeaf28adaaedde05c8bd530166fd7",
+}
 CASE_SECONDS = 7200
 CAP_REQUEST_BYTES = 300_000_000_000
 NODE_CPUS = frozenset(range(24, 48))
@@ -76,6 +86,11 @@ def donor_plan(document):
     if document.get("case_id") == LAYERED_CASE:
         expected = dict(FIELDS, case_id=LAYERED_CASE, background_refinement_steps=1,
                         background_permittivity_model="z_slab_horizontal_volume_average")
+    if document.get("case_id") == SELECTED_CASE:
+        expected = dict(FIELDS, case_id=SELECTED_CASE, background_refinement_steps=1,
+                        mode="selected_x_sector_residual_correction",
+                        background_permittivity_model="z_slab_horizontal_volume_average",
+                        **SELECTED_DONOR)
     if document != expected:
         raise ValueError("Shortwave trial differs from frozen geometry, mesh, modes or residual contract")
     raw = RECORD.read_bytes()
@@ -220,7 +235,7 @@ def run_gate_cd_shortwave(input_path, *, dry_run=False):
         },
     }
     layer_keys = None
-    if case["case_id"] == LAYERED_CASE:
+    if case["case_id"] in (LAYERED_CASE,SELECTED_CASE):
         from src.solvers.cartesian_fft_background import layered_bank_budget
         from src.solvers.gate_cd_continuous_cartesian import exact_layer_profile
 
@@ -229,10 +244,17 @@ def run_gate_cd_shortwave(input_path, *, dry_run=False):
         approx = SimpleNamespace(degree=case["degree"], nsectors=manifest["background_blocks"],
                                  local_size=n_local)
         planned, inventory = layered_bank_budget(approx, layer_keys)
-        manifest["layered_background_budget"] = {
-            **inventory, "additional_bank_bytes": planned,
-            "future_krylov_and_scratch_bytes": 45*16*counts["independent_fe_rows"],
-        }
+        if case["case_id"] == LAYERED_CASE:
+            manifest["layered_background_budget"] = {
+                **inventory, "additional_bank_bytes": planned,
+                "future_krylov_and_scratch_bytes": 45*16*counts["independent_fe_rows"],
+            }
+        else:
+            manifest["case_seconds"] = CASE_LIMITS[SELECTED_CASE]
+            manifest["shortwave_window"] = {"start_utc":START_UTC,"end_utc":END_UTC}
+            manifest["selected_fft_sectors"] = ((0,0),(1,0),(case["cells_xyz"][0]-1,0))
+            manifest["max_live_selected_sector_factors"] = 1
+            manifest["complete_fft_bank_planned"] = False
         manifest["layered_background_profile"] = [
             {"z_bounds_nm": [float(z0),float(z1)], "epsilon": [eps.real,eps.imag],
              "material_volume_fractions": fractions}
@@ -247,12 +269,17 @@ def run_gate_cd_shortwave(input_path, *, dry_run=False):
     output = Path(os.environ["PSTDDM_WORKSTATION_OUTPUT"]).resolve(strict=True)
     handoff = validate_supervisor_handoff(loaded.source_path,case["case_id"],loaded.input_sha256,
                                          scope,output,parent_pid=os.getppid())
-    if handoff["tree_limit_bytes"] != task_cap() or handoff["case_seconds"] != CASE_SECONDS:
+    if case["case_id"] == SELECTED_CASE:
+        case_seconds = validate_handoff_window(handoff, SELECTED_CASE)
+        manifest["shortwave_window"] = handoff["shortwave_window"]
+    else:
+        case_seconds = CASE_SECONDS
+    if handoff["tree_limit_bytes"] != task_cap() or handoff["case_seconds"] != case_seconds:
         raise RuntimeError("Shortwave supervisor cap or time budget mismatch")
     runtime = qualified_native_runtime_receipt(scope)
     resource_admit = _admission_callback(output,scope,runtime["preparation_cgroup"]["path"],started,
-                                         task_cap=task_cap(),case_seconds=CASE_SECONDS)
-    manifest.update(source_sha=handoff["source_sha"], numa_placement=placement)
+                                         task_cap=task_cap(),case_seconds=case_seconds)
+    manifest.update(source_sha=handoff["source_sha"], numa_placement=placement, case_seconds=case_seconds)
     atomic_json(output/"run_manifest.json",manifest)
 
     def admit(stage, future_bytes, *, estimate_basis):
@@ -277,6 +304,11 @@ def run_gate_cd_shortwave(input_path, *, dry_run=False):
         or not all(abs(v-donor_volumes[name]) <= 1e-8*max(v,1.) for name,v in space.region_volumes.items())):
         raise ArithmeticError("Mesh rows or original continuous region volumes disagree with donor")
     geometry_seconds = monotonic()-begin
+    if case["case_id"] == SELECTED_CASE:
+        from src.runners.gate_cd_selected_correction import run_selected_correction
+        return run_selected_correction(space,cfg,modes,layer_keys,case,manifest,scope,output,
+                                       admit,geometry_seconds)
+
     def observe_solution(solution, rhs, residual, true_rel):
         # Preserve the complete residual evidence before potentially long loss integration.
         global_rows = len(solution)
