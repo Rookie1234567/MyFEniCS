@@ -11,10 +11,10 @@ if str(ROOT) not in sys.path:
 
 from src.runners.gate_cd_cartesian_shortwave import LAYERED_CASE
 from src.runners.gate_cd_physical_continuation import verified_checkpoint_choices
-from src.runners.gate_cd_shortwave_window import CONTINUATION_CASE, SELECTED_CASE
+from src.runners.gate_cd_shortwave_window import CONTINUATION_CASE, SELECTED_CASE, STREAMED_BANK_CASE
 
 
-def render_input(runs_root):
+def render_input(runs_root, *, streamed_bank=False):
     directory = runs_root.resolve(strict=True)/LAYERED_CASE
     final = directory/"run_summary.json"
     if final.is_file() and json.loads(final.read_text()).get("official_result") is True:
@@ -25,12 +25,18 @@ def render_input(runs_root):
     old = f'case_id = "{LAYERED_CASE}"'
     if source.count(old)!=1:
         raise ValueError("Layered input identity was not explicit")
-    result = source.replace(old,f'case_id = "{CONTINUATION_CASE}"').rstrip()+"\n"
-    return result+"".join(f"{name} = {json.dumps(value,allow_nan=False)}\n"
-                         for name,value in adoption.items())
+    next_case = STREAMED_BANK_CASE if streamed_bank else CONTINUATION_CASE
+    result = source.replace(old,f'case_id = "{next_case}"').rstrip()+"\n"
+    result += "".join(f"{name} = {json.dumps(value,allow_nan=False)}\n"
+                      for name,value in adoption.items())
+    if streamed_bank:
+        result += 'factor_bank_mode = "streamed_exact_per_q_archive_v1"\n'
+    return result
 
 
 if __name__=="__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--runs-root",type=Path,required=True)
-    print(render_input(parser.parse_args().runs_root),end="")
+    parser.add_argument("--streamed-bank",action="store_true")
+    args = parser.parse_args()
+    print(render_input(args.runs_root,streamed_bank=args.streamed_bank),end="")

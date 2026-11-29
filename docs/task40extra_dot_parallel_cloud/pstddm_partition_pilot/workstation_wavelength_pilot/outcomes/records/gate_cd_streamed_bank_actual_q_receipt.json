@@ -1,0 +1,40 @@
+{
+  "scope": "one actual 0.7135227949132827 nm p6 projected sector on WSL; no full-space FE/PDE or workstation timing qualification",
+  "data_geometry_donor_sha256": "aa95571ebad3d9e305594e7c7b7e9170708a9ea905171d7f9ca62e5c14203c8c",
+  "q": [
+    0,
+    98
+  ],
+  "full_ordered_physical_modes": 272,
+  "sector_rows": 20808,
+  "z_layers": 32,
+  "distinct_layer_keys": 20,
+  "groups": 6,
+  "layer_1_2_actual_arrays": 130,
+  "archive_payload_bytes": 179961120,
+  "archive_file_bytes": 179993116,
+  "all_1280_same_layout_archives_estimated_bytes": 230391188480,
+  "two_sweeps_same_layout_logical_archive_bytes": 460782376960,
+  "pack_sha256": "5abcec6e79a26a6f5691b8b899d01cc9ef2e1bfed7c1a8e53572abed805459f3",
+  "block_numeric_seconds_WSL": 2.9029659770894796,
+  "write_fsync_seconds_WSL": 1.4543060921132565,
+  "two_content_hashes_seconds_WSL": 0.20323890098370612,
+  "read_decode_seconds_WSL": 0.20914843794889748,
+  "checks": [
+    {
+      "seed": 142,
+      "initial_bitwise_identical": true,
+      "corrected_bitwise_identical": true,
+      "independent_projected_p_residual_initial": 6.589162965243936e-10,
+      "independent_projected_p_residual_corrected": 3.297755805570638e-12
+    },
+    {
+      "seed": 711,
+      "initial_bitwise_identical": true,
+      "corrected_bitwise_identical": true,
+      "independent_projected_p_residual_initial": 7.758878140647953e-10,
+      "independent_projected_p_residual_corrected": 3.335639991115591e-12
+    }
+  ],
+  "wall_seconds_WSL": 5.739496840164065
+}

@@ -1,0 +1,72 @@
+{
+  "scope": "complex Cartesian p2 actual two-level solve, both full groups and one-cell tail",
+  "rhs_count": 2,
+  "serialized_vs_resident_relative_differences": [
+    0.0,
+    0.0
+  ],
+  "true_refined_background_errors": [
+    2.395312017761283e-15,
+    2.379761292998001e-15
+  ],
+  "read_only_no_build": true,
+  "mutated_committed_hash_rejected": true,
+  "interrupted_orphan_isolated": true,
+  "preexisting_q_unchanged": true,
+  "pack_bytes": 547840,
+  "sweep_metrics": {
+    "schema": "cartesian_fft_exact_q_lu_v1",
+    "identity_sha256": "9ce973c64a671bf7e74852ded3f5244619243438b1b7c62fb9eb154d20cf94a5",
+    "ready_q": 4,
+    "built_q": 3,
+    "verified_reopened_q": 1,
+    "bank_complete_manifest_sha256": "e3bcc4ee4362abdb8feaad3a74e854c0379457dc79c822c3c9de5d1af693e2b7",
+    "uncommitted_quarantined": [
+      {
+        "q": [
+          0,
+          1
+        ],
+        "filename": "q_0000_0001.npz.59e023f0548c4c7885250bd264e53228",
+        "bytes": 19
+      },
+      {
+        "q": [
+          0,
+          1
+        ],
+        "filename": "q_0000_0001.partial.npz.e80294d10115450da1e1b3840af5e698",
+        "bytes": 16
+      }
+    ],
+    "setup_parent_seconds": 0.06220021401531994,
+    "complete_pack_bytes": 547840,
+    "q_numeric_build_seconds": 0.004195874324068427,
+    "pack_write_sync_seconds": 0.008914742153137922,
+    "pack_content_hash_seconds": 0.000628709327429533,
+    "early_read_calibration": {
+      "first_packs_logical_bytes": 547840,
+      "first_packs_read_and_array_decode_seconds": 0.011951174819841981,
+      "observed_logical_bytes_per_second": 45839844.89043259,
+      "full_two_sweep_logical_read_bytes_upper": 5215232,
+      "derived_two_sweep_read_seconds_at_initial_sample_rate": 0.11377071655599104,
+      "scope": "first actual packs, logical bytes and file-cache-dependent read plus decode"
+    },
+    "payload_bytes_per_q": 127616,
+    "max_live_factor_q": 1,
+    "sweeps": 4,
+    "sweeps_parent_seconds": 0.052923075389117,
+    "logical_pack_read_bytes": 2191360,
+    "q_read_decode_seconds": 0.047682768665254116,
+    "q_solve_seconds": 0.003044750541448593,
+    "file_cache_advice_accepted": 24,
+    "file_cache_advice_calls": 24,
+    "actual_cache_and_memory_high_samples": {
+      "cgroup_current_bytes": 381018112,
+      "cgroup_swap_bytes": 1085440,
+      "cgroup_file_bytes": 236793856,
+      "cgroup_anon_bytes": 62570496,
+      "cgroup_file_dirty_bytes": 1974272
+    }
+  }
+}

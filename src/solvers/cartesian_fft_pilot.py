@@ -254,7 +254,8 @@ def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=Fals
                 minimum_surface_order=0, batch_layer_rhs=False, observe_solution=None,
                 background_refinement=False, observe_background_checks=None, observe_restart_field=None,
                 layer_keys=None, observe_incident_background=None,
-                initial_physical_field=None, initial_residual_expected=None, max_steps=100):
+                initial_physical_field=None, initial_residual_expected=None, max_steps=100,
+                streamed_bank_root=None, streamed_bank_identity=None, observe_streamed_bank=None):
     stages = {}
     start = monotonic()
     report("Building Fourier-DtN blocks and the incident load")
@@ -303,6 +304,8 @@ def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=Fals
     layered_volume = None
     bank_budget = None
     if layer_keys is None:
+        if streamed_bank_root is not None:
+            raise ValueError("The streamed bank is only qualified for exact layered backgrounds")
         admit("fft_background_setup", bound, estimate_basis={
             "sector_count": q_count, "degree": p,
             "includes": "duplicated layer and group matrices plus interface workspace",
@@ -312,19 +315,31 @@ def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=Fals
         bound, bank_budget = layered_bank_budget(space, layer_keys)
         # The future GMRES/snapshot owner bounds are checked again at their live gates.
         remaining_workspace = 45*16*space.size
-        admit("layered_fft_background_setup", bound+remaining_workspace, estimate_basis={
-            **bank_budget, "bank_future_bytes": bound,
-            "future_krylov_and_scratch_bytes": remaining_workspace, "degree": p,
-        })
+        if streamed_bank_root is None:
+            admit("layered_fft_background_setup", bound+remaining_workspace, estimate_basis={
+                **bank_budget, "bank_future_bytes": bound,
+                "future_krylov_and_scratch_bytes": remaining_workspace, "degree": p,
+            })
     start = monotonic()
     def report_factor(q):
         count = int(np.ravel_multi_index(q, space.shape[:2])) + 1
         if not batch_layer_rhs or count == 1 or count % 16 == 0 or count == q_count:
             report(f"Background factor q={q} ready ({count}/{q_count})")
 
-    report(f"Building {q_count} two-level FFT background blocks")
-    inverse = FFTBackgroundInverse(space, dtn, layers_per_group=6, report=report_factor,
-                                   batch_layer_rhs=batch_layer_rhs, layer_keys=layer_keys)
+    if streamed_bank_root is None:
+        report(f"Building {q_count} two-level FFT background blocks")
+        inverse = FFTBackgroundInverse(space, dtn, layers_per_group=6, report=report_factor,
+                                       batch_layer_rhs=batch_layer_rhs, layer_keys=layer_keys)
+    else:
+        from .cartesian_fft_streamed_bank import StreamedFFTBackgroundInverse
+
+        if not batch_layer_rhs or streamed_bank_identity is None:
+            raise ValueError("Streamed bank requires the frozen batched exact q representation")
+        report(f"Building or reopening {q_count} exact streamed two-level FFT background blocks")
+        inverse = StreamedFFTBackgroundInverse(
+            space,dtn,layer_keys,streamed_bank_root,admit=admit,report=report,
+            consumer_identity=streamed_bank_identity,publish_receipt=observe_streamed_bank,
+        )
     stages["background_setup"] = monotonic()-start
     start = monotonic()
     report("Checking the background inverse and independent original volume and ports")
@@ -540,7 +555,8 @@ def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=Fals
                       if layer_keys is None else None),
         "background_permittivity_model": ("uniform_total_volume_average" if layer_keys is None
                                           else "z_slab_horizontal_volume_average"),
-        "layered_bank_budget": bank_budget,
+        "layered_bank_budget": bank_budget if streamed_bank_root is None else None,
+        "streamed_fft_bank": inverse.evidence() if streamed_bank_root is not None else None,
         "substrate_volume_fraction": space.material_fractions.get("substrate"),
         "grating_volume_fraction": space.material_fractions.get("block"),
         "material_volume_fractions": space.material_fractions,
