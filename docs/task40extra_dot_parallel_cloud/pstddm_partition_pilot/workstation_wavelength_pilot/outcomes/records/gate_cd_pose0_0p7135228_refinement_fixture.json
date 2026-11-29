@@ -1,0 +1,22 @@
+{
+  "status": "FIXED_CORRECTION_INTEGRATION_PASS",
+  "checked_receipts": 3,
+  "result": {
+    "background_inverse_true_residual": 1.3626578225054648e-15,
+    "uncorrected_background_inverse_true_residual": 3.671263674172153e-15,
+    "fixed_background_refinement_steps": 1,
+    "full_residual_relative": 5.222015493699213e-11,
+    "outer_iterations": 4
+  },
+  "counts": {
+    "initial_solve_seconds": 0.0024346860591322184,
+    "initial_solve_calls": 7,
+    "correction_solve_seconds": 0.0022559950593858957,
+    "correction_solve_calls": 7,
+    "true_action_seconds": 0.024355172645300627,
+    "true_action_calls": 8
+  },
+  "explicit_variant": "gate_cd_z10_pose0_0p7135_p6_fft_nx10_ny128_nz32_same_factor_refinement",
+  "cap": 299999997952,
+  "wsl_scipy_fixture_signature_adapter": true
+}
