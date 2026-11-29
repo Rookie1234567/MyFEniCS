@@ -62,3 +62,8 @@ retry4源afd415d3f5eae03e30d223d1d794008812891cd5，输入3da34ca66b6c96309b0d56
 ## 2026-11-29 p6/h10 迭代诊断
 
 `p6_h10_pstddm_diagnostic_13p5_retry1` 已完成全局质量矩阵分解及回代，首个分区 B 组装时触发单场时间上限。FGMRES 0 步。[原始证据索引](records/p6_h10_iterative_retry1.json) 和[结果](../response_v5.md)。
+
+## 13.5 nm 矩阵无关 FFT 试验
+
+- `p6_cartesian_fft_background_13p5`，散射 RHS，数学门通过、物理门失败。[输入与原始数据哈希](records/fft13p5_scattered.json)。
+- `p6_cartesian_fft_comparison_13p5`，总场 FFT 迭代及独立物理检查完成，后续直接矩阵在分解前停止。[精确记录](records/fft13p5_total_iteration.json)。

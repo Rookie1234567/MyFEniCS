@@ -1,0 +1,79 @@
+{
+  "source_sha": "6e79670e6934ae686519f2f5bccc58fc47cb7c70",
+  "input_sha256": "427e34153a1b2b6c7041dd95396c41a79f6f7ddf698f465e3e96f20aa0a08df8",
+  "status": "FFT_ITERATIVE_GATE_FAIL",
+  "official_result": false,
+  "fe_rows": 228600,
+  "xy_fft_block_count": 25,
+  "outer_iterations": 7,
+  "outer_residual_history": [
+    1,
+    0.18006197651441547,
+    0.02551726907910988,
+    0.001376245971961195,
+    0.000034705989381373114,
+    3.258436442505767e-7,
+    4.903440334644089e-9,
+    9.945116295833605e-11
+  ],
+  "full_residual_relative": 9.948860794148273e-11,
+  "independent_action_defect": 1.734320456940828e-14,
+  "background_inverse_true_residual": 4.145891357344241e-14,
+  "power": {
+    "A_volume_grating": 0.6579501671623159,
+    "A_volume_substrate": 0.03738301352328051,
+    "A_volume_total": 0.6953331806855965,
+    "R_total": 0.24439989096908515,
+    "T_total": 0.000039802457620668155,
+    "energy_defect": -0.06022712588769774
+  },
+  "parent_stage_seconds": {
+    "background_setup": 2.10868629720062,
+    "gmres": 14.893052615225315,
+    "independent_checks": 1.408145446330309,
+    "original_residual": 6.7509379936382174,
+    "port_and_rhs": 0.3218503473326564,
+    "power": 0.8294624090194702
+  },
+  "local_factor_count": 25,
+  "group_factor_count": 50,
+  "epsilon_0": [
+    0.9996233349693117,
+    0.0006858134259942252
+  ],
+  "substrate_volume_fraction": 0.07142857142857142,
+  "grating_volume_fraction": 0.11657142857142858,
+  "actions": {
+    "action": 8,
+    "background_inverse": 8
+  },
+  "gmres_child_seconds": {
+    "action": 1.9372622789815068,
+    "background_inverse": 12.460840064100921
+  },
+  "run_dir": "/home/fenics/Projects/laptop_share/benchmarks/artifacts/pstddm_workstation/runs/p6_cartesian_fft_background_13p5",
+  "raw_sha256": {
+    "run_summary.json": "7c19bedb72aaef8383d8c2040365cbb5f8866d10fc808e7c9dfd68ec3244ac5b",
+    "run_manifest.json": "d8351c064d13294fc00623a8744525de99dcd9824f13d22ac8f57440255acfd7",
+    "diffraction_modes.json": "e9eea627972f4dc291b85df1b5962462a39e34eed1d842904640b4c7af7a9e9e",
+    "fft_residual_vectors.npz": "63fd46497889fbcbe8e75db2aa4eb294fee7fdf09a70404ccb2b8f8ae1548835",
+    "supervision.json": "f1da219757fb6d164b3aa39303a52e7d33674a0aec928a001546cda2d8b2d911",
+    "resource_samples.json": "2e2dfa38ef248d4b9c0ad1c46cbc7ef06700361f887c272911271cd52d954438",
+    "stdout.log": "c13757d851ae6d00bb0d9e5eff36c57211dc93c5b1b7ab5d735815d4f57fa755"
+  },
+  "independent_saved_modes_power": {
+    "top": 0.24439989096908515,
+    "bottom": 0.0579713418629644,
+    "R00s": 0.24436718201309227,
+    "R00p": 6.52436641499698e-30,
+    "lost_bottom_by_propagating_filter": 0.05793153940534373,
+    "balance_defect": -0.0022955864823539507
+  },
+  "wall_seconds": 31.242062252946198,
+  "sampled_tree_peak_bytes": 589688832,
+  "max_sampled_task_swap_bytes": 0,
+  "cgroup_memory_peak_bytes": 584482816,
+  "mode_count": 612,
+  "remaining_descendants": [],
+  "energy_tolerance": 0.00001
+}

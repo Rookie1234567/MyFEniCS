@@ -1,0 +1,97 @@
+{
+  "algorithm": "matrix-free_cartesian_nedelec_right_gmres_xyfft_two_level_z_condensation",
+  "mode_count": 612,
+  "fe_rows": 228600,
+  "xy_fft_block_count": 25,
+  "epsilon_0": [
+    0.9996233349693117,
+    0.0006858134259942252
+  ],
+  "outer_iterations": 7,
+  "outer_residual_history": [
+    1,
+    0.14930227888460676,
+    0.006846545849273611,
+    0.0008226228732168166,
+    1.4525270992210862e-05,
+    3.042469799617542e-07,
+    4.01877749382791e-09,
+    7.398920375609033e-11
+  ],
+  "full_residual_relative": 7.397382591830205e-11,
+  "independent_action_defect": 1.734320456940828e-14,
+  "background_inverse_true_residual": 4.145891357344241e-14,
+  "local_factor_count": 25,
+  "group_factor_count": 50,
+  "parent_stage_seconds": {
+    "background_setup": 3.7436964195221663,
+    "gmres": 8.270369485020638,
+    "independent_checks": 3.7893182914704084,
+    "original_residual": 1.1232118485495448,
+    "port_and_rhs": 0.35235984064638615,
+    "power": 0.12239161320030689
+  },
+  "power": {
+    "A_volume_grating": 0.6480041935231011,
+    "A_volume_substrate": 0.036029013704600016,
+    "A_volume_total": 0.6840332072277011,
+    "R_total": 0.260104277245045,
+    "T_total": 0.055862515429592245,
+    "energy_defect": -9.76616565395716e-11
+  },
+  "actions": {
+    "action": 8,
+    "background_inverse": 8
+  },
+  "gmres_child_seconds": {
+    "action": 1.1770951999351382,
+    "background_inverse": 6.876542914658785
+  },
+  "run_dir": "/home/fenics/Projects/laptop_share/benchmarks/artifacts/pstddm_workstation/runs/p6_cartesian_fft_comparison_13p5",
+  "source_sha": "4aa8154667e29a0cf420360d36ae78e261823d57",
+  "dat_sha256": "6c32e969dfe4239407b874ed04bffdfeda63642fc6b83da3f2270d7a9ec7d0ae",
+  "supervision": {
+    "case_id": "p6_cartesian_fft_comparison_13p5",
+    "status": "FAILED",
+    "stop_reason": "child_returncode_1",
+    "wall_seconds": 31.6812945259735,
+    "remaining_descendants": []
+  },
+  "memory_stage_receipts": [
+    {
+      "cgroup_current_bytes": 165527552,
+      "cgroup_lifetime_peak_bytes": 169082880,
+      "cgroup_swap_bytes": 0,
+      "elapsed_seconds": 0.0007812958210706711,
+      "phase": "matrix_free_total"
+    },
+    {
+      "cgroup_current_bytes": 438272000,
+      "cgroup_lifetime_peak_bytes": 590344192,
+      "cgroup_swap_bytes": 0,
+      "elapsed_seconds": 17.476332583464682,
+      "phase": "fft_released"
+    },
+    {
+      "cgroup_current_bytes": 438263808,
+      "cgroup_lifetime_peak_bytes": 590344192,
+      "cgroup_swap_bytes": 0,
+      "elapsed_seconds": 17.478919161483645,
+      "phase": "direct"
+    }
+  ],
+  "independent_static_direct_state": "stopped at finite/nonzero CSR validation before factor",
+  "raw_sha256": {
+    "supervision.json": "73e0c664d1e267b0f71f7f56e2a082a5cb7c9e51c0adb3cc45db0d17a21ad5d7",
+    "gmres_total_summary.json": "94f6abfdbfe70bda7d0fffdddebcb5a74b92ba3f7e07b409472bdde1f3c43fd0",
+    "gmres_total_modes.json": "e8e6da8101486035207f4ec623d65d6b007d2881f95c6284585beb4b420632bb",
+    "gmres_total_vectors.npz": "22e36815d76ca1b778a378d21a2cd24887e65044541b6df6c4b143d6d97eaffe",
+    "fft_comparison_memory_receipts.json": "2d9e8a8e6384f94c24dfac0837fd4b4a065339b60b40198a5fbdc8e52d1fbfd7",
+    "resource_samples.json": "7864ab4292b051665fa469b60773c8a7917db1ba99ff2030c38d6ed719ac20ce",
+    "stderr.log": "4f3fc18979928987ce3f40f500f461f8a96469e72135b6ea6130ac5ff510de01",
+    "stdout.log": "1f4aa679c0db2e4906593c4214437a14d97ebae3d84d6c5f77fddddd3edc1710"
+  },
+  "whole_attempt_systemd_MemoryPeak_bytes": 3318484992,
+  "highest_sampled_whole_attempt_cgroup_current_bytes": 3457839104,
+  "highest_sampled_process_tree_rss_bytes": 3530625024
+}
