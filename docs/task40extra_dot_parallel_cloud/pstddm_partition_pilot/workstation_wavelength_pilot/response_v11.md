@@ -42,3 +42,11 @@ The new service independently reproduced the adopted physical field's relative r
 All factors from this attempt existed only in process memory. GMRES completed zero new steps and there are no new reflection efficiencies. The earlier verified step-1 electric field remains available for continuation. The 300 GB task limit and shared-host reserve remain in force.
 
 [Verified termination, resources, field identity and raw evidence hashes](outcomes/records/gate_cd_shortwave_long_terminal.json)
+
+## Exact factors stored by frequency block
+
+The continued run on node 1 uses science source `e207bf2dfa67fc255925f1602d9d13e47e987dc0` and input SHA-256 `96e4720ce8d3622c8322cb59631b1deed03845cf930d7ebdce4400cb2efd22e5`. The regenerated input matches the archived input byte for byte. The independent starting residual on the transferred electric field was 0.6100206795. Each frequency block now writes its original two-level factors and couplings to an immutable archive. The reader reconstructs one block at a time. The incident RHS, full physical target action, physical-space background correction and all acceptance criteria are unchanged.
+
+On a real p6 sector with 20,808 rows, initial and corrected fields for two different complex right-hand sides agreed element for element between the resident and stored implementations. The corrected independently projected background residuals were 3.30e−12 and 3.34e−12. These measurements used the local test runtime. [Single-sector qualification](outcomes/records/gate_cd_streamed_bank_actual_q_receipt.json)
+
+The first complete band on the workstation contains 128 of the 1,280 blocks and occupies 23,039,118,848 B. For these blocks, numeric construction and array validation took 759.99 s, writing and synchronizing took 109.75 s, and computing the content hashes took 113.80 s. These are disjoint child stages. Reading and decoding the first four files took 1.986 s for 719,972,464 B. The resulting 21.2-minute estimate covers the read and decode portions of two complete sweeps at the initial sample rate. A full sweep and the complete GMRES step must be measured separately. [First band and run identity](outcomes/records/gate_cd_streamed_bank_first_128.json)

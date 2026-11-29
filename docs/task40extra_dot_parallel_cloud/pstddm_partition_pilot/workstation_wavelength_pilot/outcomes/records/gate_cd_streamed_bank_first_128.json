@@ -1,0 +1,56 @@
+{
+  "scope": "First completed qx=0 band; per-file hashes produced at publication, receipt identity and current file size checked here.",
+  "as_of_utc": "2026-11-29T15:34:17.358968+00:00",
+  "run_source": "e207bf2dfa67fc255925f1602d9d13e47e987dc0",
+  "run_input": "96e4720ce8d3622c8322cb59631b1deed03845cf930d7ebdce4400cb2efd22e5",
+  "service_invocation": "40cabbab37234b63b7b9766892193592",
+  "window": {
+    "end_utc": "2026-11-30T12:38:53+00:00",
+    "entry_utc": "2026-11-29T15:15:08.006647+00:00",
+    "max_case_seconds": 86400,
+    "prior_overlap_seconds": 8186.277873999999,
+    "start_utc": "2026-11-29T12:38:53+00:00"
+  },
+  "committed_count_in_band": 128,
+  "pack_bytes_in_band": 23039118848,
+  "band_first": [
+    [
+      0,
+      0
+    ],
+    179993116,
+    "924224db715ae6845c1f2475981bdd5526b7f5d879b3749e8ca0580a494039d4"
+  ],
+  "band_last": [
+    [
+      0,
+      127
+    ],
+    179993116,
+    "88636460708fbc7cde0135bf99dddcbab0a08b26f3aa209661dde1a915c2d6e0"
+  ],
+  "ordered_q_size_content_hash_list_sha256": "82fa02a29a91ee25789f0fb5aeac16ffc9f34f16a6f2dc60da58067816fe0552",
+  "bank_scientific_identity": "1a5ad392312b767626a114d1e15c599001148d9c5ad4b4cb60e80b5db51edce2",
+  "timing_sums_across_first_128_distinct_q": {
+    "numeric_block_seconds": 759.986344827339,
+    "archive_write_sync_seconds": 109.75400270428509,
+    "archive_hash_seconds": 113.79540285188705
+  },
+  "early_read_calibration": {
+    "derived_two_sweep_read_seconds_at_initial_sample_rate": 1274.2169584789574,
+    "first_packs_logical_bytes": 719972464,
+    "first_packs_read_and_array_decode_seconds": 1.985533444210887,
+    "full_two_sweep_logical_read_bytes_upper": 462042644480,
+    "observed_logical_bytes_per_second": 362609084.27364194,
+    "scope": "first actual packs, logical bytes and file-cache-dependent read plus decode"
+  },
+  "observed_phase_cgroup": {
+    "cgroup_anon_bytes": 3642335232,
+    "cgroup_current_bytes": 3665092608,
+    "cgroup_file_bytes": 7614464,
+    "cgroup_file_dirty_bytes": 53248,
+    "cgroup_swap_bytes": 0
+  },
+  "pack_directory": "/home/fenics/Projects/laptop_share/benchmarks/artifacts/pstddm_workstation/factor_banks/gate_cd_z10_layered_exact_cartesian_fft_v1",
+  "run_directory": "/home/fenics/Projects/laptop_share/benchmarks/artifacts/pstddm_workstation/runs/gate_cd_z10_pose0_0p7135_p6_layered_streamed_bank_continuation"
+}
