@@ -1,0 +1,55 @@
+{
+  "source_sha": "8bd88c1c3283cb2e739298b0229dc3276f23ccd2",
+  "case_id": "gate_cd_z10_pose0_0p7135_p6_fft_nx10_ny128_nz32_layered_background",
+  "input_sha256": "f91cd73a023fa37f0b2b85d1059fbd1845224ae16cda6448cdaca1a9e22a3f0d",
+  "analysis": "continuous, exact rectangular sections of the Gate-CD material on each z quadrature plane. Fractions of the squared volume norm of epsilon minus the actual z-slab background. No field or solver used.",
+  "period_nm": 50,
+  "z_range_nm": [
+    -10,
+    240
+  ],
+  "formula": "For a rectangle use contrast times area/2500 times sinc(m*width_x/50) sinc(n*width_y/50) exp(-i*pi*(m*(xlo+xhi)+n*(ylo+yhi))/50). Sum the complex contributions per z before squaring; integrate both signed orders. Both +/- magnitudes coincide here by centered-section symmetry.",
+  "material_indices": {
+    "Air": [
+      1,
+      0
+    ],
+    "Si": [
+      0.999876266258,
+      0.00000463357401
+    ],
+    "SiGe": [
+      0.999872766697,
+      0.0000387008695
+    ],
+    "SiN": [
+      0.999862147743,
+      0.00000620267838
+    ],
+    "SiO2": [
+      0.999861521981,
+      0.00000891381387
+    ],
+    "Si_poly": [
+      0.999876266258,
+      0.00000463357401
+    ]
+  },
+  "slab_volume_rms": 0.00010386960072562906,
+  "quadrature_orders_checked": [
+    8,
+    16
+  ],
+  "squared_contrast_fraction": {
+    "x_plus_minus_1": 0.6594417,
+    "x_plus_minus_2": 0.16302269,
+    "y_plus_minus_1": 0.00319388
+  },
+  "normal_air_wavenumber_squared_over_k0_squared": {
+    "shortwave_x_first_orders": 0.00004307390558985,
+    "old_13p5_x_minus1": -0.016214873543571706,
+    "old_13p5_x_plus1": -0.12909168682215955
+  },
+  "shortwave_Si_plane_critical_grazing_deg_from_real_permittivity": 0.9013349278935969,
+  "interpretation": "Material and propagation diagnostics only. A critical angle derived from Re(epsilon) neglects absorption; the actual complex coefficient remains unchanged."
+}

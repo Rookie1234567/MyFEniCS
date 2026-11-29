@@ -1,0 +1,721 @@
+{
+  "case_id": "gate_cd_z10_pose0_0p7135_p6_fft_nx10_ny128_nz32_layered_background",
+  "source_sha": "8bd88c1c3283cb2e739298b0229dc3276f23ccd2",
+  "input_sha256": "f91cd73a023fa37f0b2b85d1059fbd1845224ae16cda6448cdaca1a9e22a3f0d",
+  "time_anchors": {
+    "oldGMRES": "2026-11-29T09:47:28.337360Z",
+    "oldWhole": "2026-11-29T09:37:02.907741Z",
+    "newGMRES": "2026-11-29T12:08:12.568239Z",
+    "newWhole": "2026-11-29T11:42:51.554969Z"
+  },
+  "definition": "mtime attribution only when last stdout line equals selected step; first_seen is read-only live observation; GMRES anchor inferred from filesystem/worker elapsed; old same-wall-clock values are observation bounds, never interpolations",
+  "terminal": {
+    "status": "CONTROLLED_STOP",
+    "reason": "case/shared wall budget reached",
+    "last_step": 15,
+    "last_outer_estimate": 0.003227687234,
+    "last_saved_independent_step": 1,
+    "last_saved_original_residual": 0.6100206795,
+    "wall_seconds_with_cleanup_and_hashing": 7247.352762470022,
+    "tree_peak_bytes": 254882357248,
+    "systemd_memory_peak_bytes": 256717225984,
+    "task_swap_bytes": 0,
+    "remaining_descendants": [],
+    "stdout_sha256": "05130a889095e9dc0a1f909f58fcfaa5124ded3fc94f24f694ca37b6b1d6fcc7",
+    "supervision_sha256": "61c148f9152ce40745bdc2a0b1e8a7b0df68f6343085d29f5ba72458d6cded59",
+    "completed_original_result": false
+  },
+  "old_observations_filename": "gate_cd_z10_uniform_observed_steps.json",
+  "observations": [
+    {
+      "step": 1,
+      "first_seen_utc": "2026-11-29T12:13:15Z",
+      "latest_stdout_mtime_utc_if_matching": "2026-11-29 12:13:05.650695627 +0000",
+      "estimate": 0.6100206795,
+      "comparison": {
+        "step": 1,
+        "new_residual": 0.6100206795,
+        "old_same_step": 0.6321153587,
+        "pct_lower": 3.495355538495315,
+        "timestamp_assigned": "2026-11-29 12:13:05.650695627 +0000",
+        "step_seconds": 293.082,
+        "gmres_accumulated_seconds": 293.082,
+        "whole_seconds": 1814.096,
+        "old_matched_gmres": {
+          "matched_old_utc": "2026-11-29T09:52:21.419Z",
+          "step_bounds": [
+            3,
+            3
+          ],
+          "observed_intervals_utc": [
+            "2026-11-29T09:52:04.000Z",
+            "2026-11-29T09:53:13.000Z"
+          ],
+          "estimate_bounds": [
+            0.368698758,
+            0.368698758
+          ]
+        },
+        "old_matched_whole": {
+          "matched_old_utc": "2026-11-29T10:07:17.003Z",
+          "step_bounds": [
+            12,
+            13
+          ],
+          "observed_intervals_utc": [
+            "2026-11-29T10:05:43.000Z",
+            "2026-11-29T10:07:57.000Z"
+          ],
+          "estimate_bounds": [
+            0.1024863279,
+            0.1230369886
+          ]
+        }
+      }
+    },
+    {
+      "step": 2,
+      "first_seen_utc": "2026-11-29T12:20:30Z",
+      "latest_stdout_mtime_utc_if_matching": "2026-11-29 12:18:53.943085746 +0000",
+      "estimate": 0.2921027116,
+      "comparison": {
+        "step": 2,
+        "new_residual": 0.2921027116,
+        "old_same_step": 0.4403281001,
+        "pct_lower": 33.66248678345477,
+        "timestamp_assigned": "2026-11-29 12:18:53.943085746 +0000",
+        "step_seconds": 348.293,
+        "gmres_accumulated_seconds": 641.375,
+        "whole_seconds": 2162.389,
+        "old_matched_gmres": {
+          "matched_old_utc": "2026-11-29T09:58:09.712Z",
+          "step_bounds": [
+            6,
+            8
+          ],
+          "observed_intervals_utc": [
+            "2026-11-29T09:57:53.000Z",
+            "2026-11-29T10:00:10.000Z"
+          ],
+          "estimate_bounds": [
+            0.2359466241,
+            0.2851058503
+          ]
+        },
+        "old_matched_whole": {
+          "matched_old_utc": "2026-11-29T10:13:05.296Z",
+          "step_bounds": [
+            16,
+            17
+          ],
+          "observed_intervals_utc": [
+            "2026-11-29T10:12:23.000Z",
+            "2026-11-29T10:14:35.000Z"
+          ],
+          "estimate_bounds": [
+            0.09357740212,
+            0.0938794218
+          ]
+        }
+      }
+    },
+    {
+      "step": 3,
+      "first_seen_utc": "2026-11-29T12:27:45+00:00",
+      "latest_stdout_mtime_utc_if_matching": "2026-11-29 12:25:51.418215997 +0000",
+      "estimate": 0.2525977407,
+      "comparison": {
+        "step": 3,
+        "new_residual": 0.2525977407,
+        "old_same_step": 0.368698758,
+        "pct_lower": 31.48939745004511,
+        "timestamp_assigned": "2026-11-29 12:25:51.418215997 +0000",
+        "step_seconds": 417.475,
+        "gmres_accumulated_seconds": 1058.85,
+        "whole_seconds": 2579.864,
+        "old_matched_gmres": {
+          "matched_old_utc": "2026-11-29T10:05:07.187Z",
+          "step_bounds": [
+            9,
+            12
+          ],
+          "observed_intervals_utc": [
+            "2026-11-29T10:02:23.000Z",
+            "2026-11-29T10:05:43.000Z"
+          ],
+          "estimate_bounds": [
+            0.1230369886,
+            0.1793325517
+          ]
+        },
+        "old_matched_whole": {
+          "matched_old_utc": "2026-11-29T10:20:02.771Z",
+          "step_bounds": [
+            19,
+            22
+          ],
+          "observed_intervals_utc": [
+            "2026-11-29T10:17:53.000Z",
+            "2026-11-29T10:21:15.000Z"
+          ],
+          "estimate_bounds": [
+            0.09000779711,
+            0.09299598511
+          ]
+        }
+      }
+    },
+    {
+      "step": 4,
+      "first_seen_utc": "2026-11-29T12:32:38+00:00",
+      "latest_stdout_mtime_utc_if_matching": "2026-11-29 12:32:18.562345361 +0000",
+      "estimate": 0.2183884152,
+      "comparison": {
+        "step": 4,
+        "new_residual": 0.2183884152,
+        "old_same_step": 0.3243041216,
+        "pct_lower": 32.65937721588303,
+        "timestamp_assigned": "2026-11-29 12:32:18.562345361 +0000",
+        "step_seconds": 387.144,
+        "gmres_accumulated_seconds": 1445.994,
+        "whole_seconds": 2967.008,
+        "old_matched_gmres": {
+          "matched_old_utc": "2026-11-29T10:11:34.331Z",
+          "step_bounds": [
+            15,
+            16
+          ],
+          "observed_intervals_utc": [
+            "2026-11-29T10:10:09.000Z",
+            "2026-11-29T10:12:23.000Z"
+          ],
+          "estimate_bounds": [
+            0.0938794218,
+            0.09608001587
+          ]
+        },
+        "old_matched_whole": {
+          "matched_old_utc": "2026-11-29T10:26:29.915Z",
+          "step_bounds": [
+            24,
+            25
+          ],
+          "observed_intervals_utc": [
+            "2026-11-29T10:24:32.000Z",
+            "2026-11-29T10:27:46.000Z"
+          ],
+          "estimate_bounds": [
+            0.08549652857,
+            0.08802796034
+          ]
+        }
+      }
+    },
+    {
+      "step": 5,
+      "first_seen_utc": "2026-11-29T12:39:58+00:00",
+      "latest_stdout_mtime_utc_if_matching": "2026-11-29 12:38:32.873299396 +0000",
+      "estimate": 0.1809755549,
+      "comparison": {
+        "step": 5,
+        "new_residual": 0.1809755549,
+        "old_same_step": 0.2946603787,
+        "pct_lower": 38.58164586007844,
+        "timestamp_assigned": "2026-11-29 12:38:32.873299396 +0000",
+        "step_seconds": 374.311,
+        "gmres_accumulated_seconds": 1820.305,
+        "whole_seconds": 3341.319,
+        "old_matched_gmres": {
+          "matched_old_utc": "2026-11-29T10:17:48.642Z",
+          "step_bounds": [
+            17,
+            19
+          ],
+          "observed_intervals_utc": [
+            "2026-11-29T10:14:35.000Z",
+            "2026-11-29T10:17:53.000Z"
+          ],
+          "estimate_bounds": [
+            0.09299598511,
+            0.09357740212
+          ]
+        },
+        "old_matched_whole": {
+          "matched_old_utc": "2026-11-29T10:32:44.226Z",
+          "step_bounds": [
+            27,
+            29
+          ],
+          "observed_intervals_utc": [
+            "2026-11-29T10:30:59.000Z",
+            "2026-11-29T10:34:14.000Z"
+          ],
+          "estimate_bounds": [
+            0.07578528105,
+            0.08244451604
+          ]
+        }
+      }
+    },
+    {
+      "step": 6,
+      "first_seen_utc": "2026-11-29T12:45:49+00:00",
+      "latest_stdout_mtime_utc_if_matching": "2026-11-29 12:43:44.217787957 +0000",
+      "estimate": 0.0874047254,
+      "comparison": {
+        "step": 6,
+        "new_residual": 0.0874047254,
+        "old_same_step": 0.2851058503,
+        "pct_lower": 69.343061425071,
+        "timestamp_assigned": "2026-11-29 12:43:44.217787957 +0000",
+        "step_seconds": 311.344,
+        "gmres_accumulated_seconds": 2131.649,
+        "whole_seconds": 3652.663,
+        "old_matched_gmres": {
+          "matched_old_utc": "2026-11-29T10:22:59.986Z",
+          "step_bounds": [
+            22,
+            24
+          ],
+          "observed_intervals_utc": [
+            "2026-11-29T10:21:15.000Z",
+            "2026-11-29T10:24:32.000Z"
+          ],
+          "estimate_bounds": [
+            0.08802796034,
+            0.09000779711
+          ]
+        },
+        "old_matched_whole": {
+          "matched_old_utc": "2026-11-29T10:37:55.570Z",
+          "step_bounds": [
+            31,
+            33
+          ],
+          "observed_intervals_utc": [
+            "2026-11-29T10:37:36.000Z",
+            "2026-11-29T10:41:01.000Z"
+          ],
+          "estimate_bounds": [
+            0.07055919679,
+            0.07221415095
+          ]
+        }
+      }
+    },
+    {
+      "step": 7,
+      "first_seen_utc": "2026-11-29T12:50:20+00:00",
+      "latest_stdout_mtime_utc_if_matching": "2026-11-29 12:49:07.446508061 +0000",
+      "estimate": 0.06877317397,
+      "comparison": {
+        "step": 7,
+        "new_residual": 0.06877317397,
+        "old_same_step": 0.2382597669,
+        "pct_lower": 71.13521310592704,
+        "timestamp_assigned": "2026-11-29 12:49:07.446508061 +0000",
+        "step_seconds": 323.229,
+        "gmres_accumulated_seconds": 2454.878,
+        "whole_seconds": 3975.892,
+        "old_matched_gmres": {
+          "matched_old_utc": "2026-11-29T10:28:23.215Z",
+          "step_bounds": [
+            25,
+            27
+          ],
+          "observed_intervals_utc": [
+            "2026-11-29T10:27:46.000Z",
+            "2026-11-29T10:30:59.000Z"
+          ],
+          "estimate_bounds": [
+            0.08244451604,
+            0.08549652857
+          ]
+        },
+        "old_matched_whole": {
+          "matched_old_utc": "2026-11-29T10:43:18.799Z",
+          "step_bounds": [
+            33,
+            35
+          ],
+          "observed_intervals_utc": [
+            "2026-11-29T10:41:01.000Z",
+            "2026-11-29T10:44:15.000Z"
+          ],
+          "estimate_bounds": [
+            0.06919940344,
+            0.07055919679
+          ]
+        }
+      }
+    },
+    {
+      "step": 8,
+      "first_seen_utc": "2026-11-29T12:56:33+00:00",
+      "latest_stdout_mtime_utc_if_matching": "2026-11-29 12:56:18.356125792 +0000",
+      "estimate": 0.04308507544,
+      "comparison": {
+        "step": 8,
+        "new_residual": 0.04308507544,
+        "old_same_step": 0.2359466241,
+        "pct_lower": 81.73948213739244,
+        "timestamp_assigned": "2026-11-29 12:56:18.356125792 +0000",
+        "step_seconds": 430.91,
+        "gmres_accumulated_seconds": 2885.788,
+        "whole_seconds": 4406.802,
+        "old_matched_gmres": {
+          "matched_old_utc": "2026-11-29T10:35:34.125Z",
+          "step_bounds": [
+            30,
+            31
+          ],
+          "observed_intervals_utc": [
+            "2026-11-29T10:35:23.000Z",
+            "2026-11-29T10:37:36.000Z"
+          ],
+          "estimate_bounds": [
+            0.07221415095,
+            0.07247640497
+          ]
+        },
+        "old_matched_whole": {
+          "matched_old_utc": "2026-11-29T10:50:29.709Z",
+          "step_bounds": [
+            37,
+            39
+          ],
+          "observed_intervals_utc": [
+            "2026-11-29T10:47:30.000Z",
+            "2026-11-29T10:50:43.000Z"
+          ],
+          "estimate_bounds": [
+            0.06803738714,
+            0.06856350002
+          ]
+        }
+      }
+    },
+    {
+      "step": 9,
+      "first_seen_utc": "2026-11-29T13:03:39+00:00",
+      "latest_stdout_mtime_utc_if_matching": "2026-11-29 13:01:51.554177861 +0000",
+      "estimate": 0.02883252336,
+      "comparison": {
+        "step": 9,
+        "new_residual": 0.02883252336,
+        "old_same_step": 0.1793325517,
+        "pct_lower": 83.92231466809604,
+        "timestamp_assigned": "2026-11-29 13:01:51.554177861 +0000",
+        "step_seconds": 333.198,
+        "gmres_accumulated_seconds": 3218.986,
+        "whole_seconds": 4740,
+        "old_matched_gmres": {
+          "matched_old_utc": "2026-11-29T10:41:07.323Z",
+          "step_bounds": [
+            33,
+            35
+          ],
+          "observed_intervals_utc": [
+            "2026-11-29T10:41:01.000Z",
+            "2026-11-29T10:44:15.000Z"
+          ],
+          "estimate_bounds": [
+            0.06919940344,
+            0.07055919679
+          ]
+        },
+        "old_matched_whole": {
+          "matched_old_utc": "2026-11-29T10:56:02.907Z",
+          "step_bounds": [
+            41,
+            43
+          ],
+          "observed_intervals_utc": [
+            "2026-11-29T10:52:55.000Z",
+            "2026-11-29T10:56:13.000Z"
+          ],
+          "estimate_bounds": [
+            0.06748185751,
+            0.06781597425
+          ]
+        }
+      }
+    },
+    {
+      "step": 10,
+      "first_seen_utc": "2026-11-29T13:10:17+00:00",
+      "latest_stdout_mtime_utc_if_matching": "2026-11-29 13:08:31.158145527 +0000",
+      "estimate": 0.01923740261,
+      "comparison": {
+        "step": 10,
+        "new_residual": 0.01923740261,
+        "old_same_step": 0.1329577898,
+        "pct_lower": 85.53119554789711,
+        "timestamp_assigned": "2026-11-29 13:08:31.158145527 +0000",
+        "step_seconds": 399.604,
+        "gmres_accumulated_seconds": 3618.59,
+        "whole_seconds": 5139.604,
+        "old_matched_gmres": {
+          "matched_old_utc": "2026-11-29T10:47:46.927Z",
+          "step_bounds": [
+            37,
+            39
+          ],
+          "observed_intervals_utc": [
+            "2026-11-29T10:47:30.000Z",
+            "2026-11-29T10:50:43.000Z"
+          ],
+          "estimate_bounds": [
+            0.06803738714,
+            0.06856350002
+          ]
+        },
+        "old_matched_whole": {
+          "matched_old_utc": "2026-11-29T11:02:42.511Z",
+          "step_bounds": [
+            47,
+            49
+          ],
+          "observed_intervals_utc": [
+            "2026-11-29T11:02:38.000Z",
+            "2026-11-29T11:05:57.000Z"
+          ],
+          "estimate_bounds": [
+            0.06565867596,
+            0.0667058963
+          ]
+        }
+      }
+    },
+    {
+      "step": 11,
+      "first_seen_utc": "2026-11-29T13:15:07+00:00",
+      "latest_stdout_mtime_utc_if_matching": "2026-11-29 13:13:37.203633348 +0000",
+      "estimate": 0.01802756685,
+      "comparison": {
+        "step": 11,
+        "new_residual": 0.01802756685,
+        "old_same_step": 0.1288051157,
+        "pct_lower": 86.00399778220921,
+        "timestamp_assigned": "2026-11-29 13:13:37.203633348 +0000",
+        "step_seconds": 306.045,
+        "gmres_accumulated_seconds": 3924.635,
+        "whole_seconds": 5445.649,
+        "old_matched_gmres": {
+          "matched_old_utc": "2026-11-29T10:52:52.972Z",
+          "step_bounds": [
+            39,
+            41
+          ],
+          "observed_intervals_utc": [
+            "2026-11-29T10:50:43.000Z",
+            "2026-11-29T10:52:55.000Z"
+          ],
+          "estimate_bounds": [
+            0.06781597425,
+            0.06803738714
+          ]
+        },
+        "old_matched_whole": {
+          "matched_old_utc": "2026-11-29T11:07:48.556Z",
+          "step_bounds": [
+            49,
+            51
+          ],
+          "observed_intervals_utc": [
+            "2026-11-29T11:05:57.000Z",
+            "2026-11-29T11:09:10.000Z"
+          ],
+          "estimate_bounds": [
+            0.06538480767,
+            0.06565867596
+          ]
+        }
+      }
+    },
+    {
+      "step": 12,
+      "first_seen_utc": "2026-11-29T13:19:58+00:00",
+      "latest_stdout_mtime_utc_if_matching": "2026-11-29 13:19:19.268579703 +0000",
+      "estimate": 0.01559187183,
+      "comparison": {
+        "step": 12,
+        "new_residual": 0.01559187183,
+        "old_same_step": 0.1230369886,
+        "pct_lower": 87.32749231965516,
+        "timestamp_assigned": "2026-11-29 13:19:19.268579703 +0000",
+        "step_seconds": 342.065,
+        "gmres_accumulated_seconds": 4266.7,
+        "whole_seconds": 5787.714,
+        "old_matched_gmres": {
+          "matched_old_utc": "2026-11-29T10:58:35.037Z",
+          "step_bounds": [
+            43,
+            45
+          ],
+          "observed_intervals_utc": [
+            "2026-11-29T10:56:13.000Z",
+            "2026-11-29T10:59:26.000Z"
+          ],
+          "estimate_bounds": [
+            0.0670596421,
+            0.06748185751
+          ]
+        },
+        "old_matched_whole": {
+          "matched_old_utc": "2026-11-29T11:13:30.621Z",
+          "step_bounds": [
+            53,
+            55
+          ],
+          "observed_intervals_utc": [
+            "2026-11-29T11:12:30.000Z",
+            "2026-11-29T11:15:45.000Z"
+          ],
+          "estimate_bounds": [
+            0.06415026852,
+            0.06471272268
+          ]
+        }
+      }
+    },
+    {
+      "step": 13,
+      "first_seen_utc": "2026-11-29T13:27:11+00:00",
+      "latest_stdout_mtime_utc_if_matching": "2026-11-29 13:26:46.318873149 +0000",
+      "estimate": 0.0102476505,
+      "comparison": {
+        "step": 13,
+        "new_residual": 0.0102476505,
+        "old_same_step": 0.1024863279,
+        "pct_lower": 90.00095845955272,
+        "timestamp_assigned": "2026-11-29 13:26:46.318873149 +0000",
+        "step_seconds": 447.05,
+        "gmres_accumulated_seconds": 4713.75,
+        "whole_seconds": 6234.764,
+        "old_matched_gmres": {
+          "matched_old_utc": "2026-11-29T11:06:02.087Z",
+          "step_bounds": [
+            49,
+            51
+          ],
+          "observed_intervals_utc": [
+            "2026-11-29T11:05:57.000Z",
+            "2026-11-29T11:09:10.000Z"
+          ],
+          "estimate_bounds": [
+            0.06538480767,
+            0.06565867596
+          ]
+        },
+        "old_matched_whole": {
+          "matched_old_utc": "2026-11-29T11:20:57.671Z",
+          "step_bounds": [
+            57,
+            59
+          ],
+          "observed_intervals_utc": [
+            "2026-11-29T11:19:01.000Z",
+            "2026-11-29T11:22:13.000Z"
+          ],
+          "estimate_bounds": [
+            0.06324457332,
+            0.06341245418
+          ]
+        }
+      }
+    },
+    {
+      "step": 14,
+      "first_seen_utc": "2026-11-29T13:31:54+00:00",
+      "latest_stdout_mtime_utc_if_matching": "2026-11-29 13:30:32.392415943 +0000",
+      "estimate": 0.00569375994,
+      "comparison": {
+        "step": 14,
+        "new_residual": 0.00569375994,
+        "old_same_step": 0.09610486248,
+        "pct_lower": 94.07547152862853,
+        "timestamp_assigned": "2026-11-29 13:30:32.392415943 +0000",
+        "step_seconds": 226.074,
+        "gmres_accumulated_seconds": 4939.824,
+        "whole_seconds": 6460.838,
+        "old_matched_gmres": {
+          "matched_old_utc": "2026-11-29T11:09:48.161Z",
+          "step_bounds": [
+            51,
+            53
+          ],
+          "observed_intervals_utc": [
+            "2026-11-29T11:09:10.000Z",
+            "2026-11-29T11:12:30.000Z"
+          ],
+          "estimate_bounds": [
+            0.06471272268,
+            0.06538480767
+          ]
+        },
+        "old_matched_whole": {
+          "matched_old_utc": "2026-11-29T11:24:43.745Z",
+          "step_bounds": [
+            60,
+            61
+          ],
+          "observed_intervals_utc": [
+            "2026-11-29T11:24:26.000Z",
+            "2026-11-29T11:27:44.000Z"
+          ],
+          "estimate_bounds": [
+            0.06301639787,
+            0.06302031132
+          ]
+        }
+      }
+    },
+    {
+      "step": 15,
+      "first_seen_utc": "2026-11-29T13:36:44+00:00",
+      "latest_stdout_mtime_utc_if_matching": "2026-11-29 13:36:37.182817931 +0000",
+      "estimate": 0.003227687234,
+      "comparison": {
+        "step": 15,
+        "new_residual": 0.003227687234,
+        "old_same_step": 0.09608001587,
+        "pct_lower": 96.64062583173676,
+        "timestamp_assigned": "2026-11-29 13:36:37.182817931 +0000",
+        "step_seconds": 364.79,
+        "gmres_accumulated_seconds": 5304.614,
+        "whole_seconds": 6825.628,
+        "old_matched_gmres": {
+          "matched_old_utc": "2026-11-29T11:15:52.951Z",
+          "step_bounds": [
+            55,
+            57
+          ],
+          "observed_intervals_utc": [
+            "2026-11-29T11:15:45.000Z",
+            "2026-11-29T11:19:01.000Z"
+          ],
+          "estimate_bounds": [
+            0.06341245418,
+            0.06415026852
+          ]
+        },
+        "old_matched_whole": {
+          "matched_old_utc": "2026-11-29T11:30:48.535Z",
+          "step_bounds": [
+            61,
+            65
+          ],
+          "observed_intervals_utc": [
+            "2026-11-29T11:27:44.000Z",
+            "2026-11-29T11:32:42.000Z"
+          ],
+          "estimate_bounds": [
+            0.06280174528,
+            0.06301639787
+          ]
+        }
+      }
+    }
+  ]
+}

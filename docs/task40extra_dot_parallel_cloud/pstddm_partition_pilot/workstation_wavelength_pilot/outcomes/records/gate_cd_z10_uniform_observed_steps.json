@@ -1,0 +1,252 @@
+{
+  "case_id": "gate_cd_z10_pose0_0p7135_p6_fft_nx10_ny128_nz32_same_factor_refinement",
+  "classification": "read-only worksite log observation times, each status retained; no per-step stdout timestamp",
+  "observations": [
+    {
+      "observed_utc": "2026-11-29T09:48:00Z",
+      "last_step": 0,
+      "residual_estimate": null
+    },
+    {
+      "observed_utc": "2026-11-29T09:49:34Z",
+      "last_step": 1,
+      "residual_estimate": 0.6321153587
+    },
+    {
+      "observed_utc": "2026-11-29T09:50:52Z",
+      "last_step": 2,
+      "residual_estimate": 0.4403281001
+    },
+    {
+      "observed_utc": "2026-11-29T09:52:04Z",
+      "last_step": 3,
+      "residual_estimate": 0.368698758
+    },
+    {
+      "observed_utc": "2026-11-29T09:53:13Z",
+      "last_step": 3,
+      "residual_estimate": 0.368698758
+    },
+    {
+      "observed_utc": "2026-11-29T09:54:24Z",
+      "last_step": 4,
+      "residual_estimate": 0.3243041216
+    },
+    {
+      "observed_utc": "2026-11-29T09:55:36Z",
+      "last_step": 5,
+      "residual_estimate": 0.2946603787
+    },
+    {
+      "observed_utc": "2026-11-29T09:57:53Z",
+      "last_step": 6,
+      "residual_estimate": 0.2851058503
+    },
+    {
+      "observed_utc": "2026-11-29T10:00:10Z",
+      "last_step": 8,
+      "residual_estimate": 0.2359466241
+    },
+    {
+      "observed_utc": "2026-11-29T10:02:23Z",
+      "last_step": 9,
+      "residual_estimate": 0.1793325517
+    },
+    {
+      "observed_utc": "2026-11-29T10:05:43Z",
+      "last_step": 12,
+      "residual_estimate": 0.1230369886
+    },
+    {
+      "observed_utc": "2026-11-29T10:07:57Z",
+      "last_step": 13,
+      "residual_estimate": 0.1024863279
+    },
+    {
+      "observed_utc": "2026-11-29T10:10:09Z",
+      "last_step": 15,
+      "residual_estimate": 0.09608001587
+    },
+    {
+      "observed_utc": "2026-11-29T10:12:23Z",
+      "last_step": 16,
+      "residual_estimate": 0.0938794218
+    },
+    {
+      "observed_utc": "2026-11-29T10:14:35Z",
+      "last_step": 17,
+      "residual_estimate": 0.09357740212
+    },
+    {
+      "observed_utc": "2026-11-29T10:17:53Z",
+      "last_step": 19,
+      "residual_estimate": 0.09299598511
+    },
+    {
+      "observed_utc": "2026-11-29T10:21:15Z",
+      "last_step": 22,
+      "residual_estimate": 0.09000779711
+    },
+    {
+      "observed_utc": "2026-11-29T10:24:32Z",
+      "last_step": 24,
+      "residual_estimate": 0.08802796034
+    },
+    {
+      "observed_utc": "2026-11-29T10:27:46Z",
+      "last_step": 25,
+      "residual_estimate": 0.08549652857
+    },
+    {
+      "observed_utc": "2026-11-29T10:30:59Z",
+      "last_step": 27,
+      "residual_estimate": 0.08244451604
+    },
+    {
+      "observed_utc": "2026-11-29T10:34:14Z",
+      "last_step": 29,
+      "residual_estimate": 0.07578528105
+    },
+    {
+      "observed_utc": "2026-11-29T10:35:23Z",
+      "last_step": 30,
+      "residual_estimate": 0.07247640497
+    },
+    {
+      "observed_utc": "2026-11-29T10:37:36Z",
+      "last_step": 31,
+      "residual_estimate": 0.07221415095
+    },
+    {
+      "observed_utc": "2026-11-29T10:41:01Z",
+      "last_step": 33,
+      "residual_estimate": 0.07055919679
+    },
+    {
+      "observed_utc": "2026-11-29T10:44:15Z",
+      "last_step": 35,
+      "residual_estimate": 0.06919940344
+    },
+    {
+      "observed_utc": "2026-11-29T10:47:30Z",
+      "last_step": 37,
+      "residual_estimate": 0.06856350002
+    },
+    {
+      "observed_utc": "2026-11-29T10:50:43Z",
+      "last_step": 39,
+      "residual_estimate": 0.06803738714
+    },
+    {
+      "observed_utc": "2026-11-29T10:52:55Z",
+      "last_step": 41,
+      "residual_estimate": 0.06781597425
+    },
+    {
+      "observed_utc": "2026-11-29T10:56:13Z",
+      "last_step": 43,
+      "residual_estimate": 0.06748185751
+    },
+    {
+      "observed_utc": "2026-11-29T10:59:26Z",
+      "last_step": 45,
+      "residual_estimate": 0.0670596421
+    },
+    {
+      "observed_utc": "2026-11-29T11:02:38Z",
+      "last_step": 47,
+      "residual_estimate": 0.0667058963
+    },
+    {
+      "observed_utc": "2026-11-29T11:05:57Z",
+      "last_step": 49,
+      "residual_estimate": 0.06565867596
+    },
+    {
+      "observed_utc": "2026-11-29T11:09:10Z",
+      "last_step": 51,
+      "residual_estimate": 0.06538480767
+    },
+    {
+      "observed_utc": "2026-11-29T11:12:30Z",
+      "last_step": 53,
+      "residual_estimate": 0.06471272268
+    },
+    {
+      "observed_utc": "2026-11-29T11:15:45Z",
+      "last_step": 55,
+      "residual_estimate": 0.06415026852
+    },
+    {
+      "observed_utc": "2026-11-29T11:19:01Z",
+      "last_step": 57,
+      "residual_estimate": 0.06341245418
+    },
+    {
+      "observed_utc": "2026-11-29T11:22:13Z",
+      "last_step": 59,
+      "residual_estimate": 0.06324457332
+    },
+    {
+      "observed_utc": "2026-11-29T11:24:26Z",
+      "last_step": 60,
+      "residual_estimate": 0.06302031132
+    },
+    {
+      "observed_utc": "2026-11-29T11:27:44Z",
+      "last_step": 61,
+      "residual_estimate": 0.06301639787
+    },
+    {
+      "observed_utc": "2026-11-29T11:32:42Z",
+      "last_step": 65,
+      "residual_estimate": 0.06280174528
+    },
+    {
+      "observed_utc": "2026-11-29T11:33:30Z",
+      "last_step": 65,
+      "residual_estimate": 0.06280174528
+    },
+    {
+      "observed_utc": "2026-11-29T11:34:46Z",
+      "last_step": 66,
+      "residual_estimate": 0.06279388646
+    },
+    {
+      "observed_utc": "2026-11-29T11:35:08Z",
+      "last_step": 66,
+      "residual_estimate": 0.06279388646
+    },
+    {
+      "observed_utc": "2026-11-29T11:36:31Z",
+      "last_step": 67,
+      "residual_estimate": 0.06270320522
+    }
+  ],
+  "mappings": {
+    "oldGMRES": "2026-11-29T09:47:28.337360Z",
+    "oldWhole": "2026-11-29T09:37:02.907741Z",
+    "newGMRES": "2026-11-29T12:08:12.568239Z",
+    "newWhole": "2026-11-29T11:42:51.554969Z"
+  },
+  "new_case_initial_observations": [
+    {
+      "step": 1,
+      "first_seen_utc": "2026-11-29T12:13:15Z",
+      "latest_stdout_mtime_utc_if_matching": "2026-11-29 12:13:05.650695627 +0000",
+      "estimate": 0.6100206795
+    },
+    {
+      "step": 2,
+      "first_seen_utc": "2026-11-29T12:20:30Z",
+      "latest_stdout_mtime_utc_if_matching": "2026-11-29 12:18:53.943085746 +0000",
+      "estimate": 0.2921027116
+    },
+    {
+      "step": 3,
+      "first_seen_utc": "2026-11-29T12:27:45+00:00",
+      "latest_stdout_mtime_utc_if_matching": "2026-11-29 12:25:51.418215997 +0000",
+      "estimate": 0.2525977407
+    }
+  ]
+}
