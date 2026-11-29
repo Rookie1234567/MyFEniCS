@@ -27,7 +27,7 @@ def test_bloch_fft_blocks_cut_cell_action_and_full_background_recovery():
     assert len(modes) == 612
     dtn = FourierDtn(space, cfg, modes)
     assert len(set((alias[0] for alias in dtn.aliases))) == 4
-    assert all(any(g.intersection is not None and cell in g.cells for g in space.groups)
+    assert all(any(g.material_corrections and cell in g.cells for g in space.groups)
                for cell in ((0, 0, 1), (1, 1, 2)))
     rng = np.random.default_rng(1234)
     trial = rng.standard_normal(space.size) + 1j*rng.standard_normal(space.size)

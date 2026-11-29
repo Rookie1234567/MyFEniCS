@@ -260,6 +260,11 @@ def _workstation_limits(profile, model, case_id=None):
         'workstation-p6': ('pstddm_p6_convergence_workstation', 64*G, 7200,
                            'budget_ledger_p6.json'),
     }
+    if profile == 'workstation-gate-cd':
+        from src.runners.gate_cd_cartesian_fft import CASE_SECONDS, DIRECT_CASE, ITERATIVE_CASE, MODEL, task_cap
+        if model != MODEL or case_id not in (DIRECT_CASE, ITERATIVE_CASE):
+            raise ValueError('gate_cd profile/model/case mismatch')
+        return task_cap(), CASE_SECONDS, 'budget_ledger_gate_cd_13p5.json'
     if profile not in profiles or model != profiles[profile][0]:
         raise ValueError('workstation profile/model mismatch')
     _, cap, case_seconds, ledger_name = profiles[profile]
@@ -284,7 +289,7 @@ def _workstation_file_hash(path):
 
 def _workstation_host_reserve(profile):
     """Return the profile's host-available floor; p6 shares its runner constant."""
-    if profile == 'workstation-p6':
+    if profile in ('workstation-p6', 'workstation-gate-cd'):
         from src.runners.pstddm_p6_convergence import HOST_RESERVE_BYTES
         return HOST_RESERVE_BYTES
     if profile == 'workstation':
@@ -293,7 +298,7 @@ def _workstation_host_reserve(profile):
 
 
 def _workstation_disk_floor(profile):
-    return 380_000_000_000 if profile == 'workstation-p6' else 400_000_000_000
+    return 380_000_000_000 if profile in ('workstation-p6', 'workstation-gate-cd') else 400_000_000_000
 
 
 def _seed_p6_retry_jit_cache(output, document, runtime, source_hashes, disk_floor):
@@ -390,7 +395,7 @@ def _seed_p6_retry_jit_cache(output, document, runtime, source_hashes, disk_floo
 def _workstation_profile_main(argv=None):
     case_started=time.monotonic()
     parser=argparse.ArgumentParser(description='Native-Linux workstation PSTDDM resource profile.')
-    parser.add_argument('--profile',choices=('workstation','workstation-p6'),required=True)
+    parser.add_argument('--profile',choices=('workstation','workstation-p6','workstation-gate-cd'),required=True)
     parser.add_argument('input',type=Path)
     parser.add_argument('--scope-root',type=Path,required=True)
     parser.add_argument('--runs-root',type=Path,required=True)
@@ -419,7 +424,7 @@ def _workstation_profile_main(argv=None):
     with lock_path.open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         ledger_path=scope/ledger_name
-        for other_name in ('budget_ledger.json','budget_ledger_p6.json'):
+        for other_name in ('budget_ledger.json','budget_ledger_p6.json','budget_ledger_gate_cd_13p5.json'):
             other_path=scope/other_name
             if other_path.exists() and any(row.get('status')=='running'
                                           for row in json.loads(other_path.read_text())):
@@ -575,7 +580,7 @@ def _git_branch():
 
 
 if __name__=='__main__':
-    if sys.argv[1:2]==['--profile'] and len(sys.argv)>2 and sys.argv[2] in ('workstation','workstation-p6'):
+    if sys.argv[1:2]==['--profile'] and len(sys.argv)>2 and sys.argv[2] in ('workstation','workstation-p6','workstation-gate-cd'):
         raise SystemExit(_workstation_profile_main(sys.argv[1:]))
     if sys.argv[1:2]==['--profile'] and len(sys.argv)>2 and sys.argv[2]=='cloud':
         sys.argv=sys.argv[:1]+sys.argv[3:]

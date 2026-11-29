@@ -47,11 +47,10 @@ def quadrature_apply(space, source):
                 curl = curl + sign*tensor_apply(derivative, coefficients[comp])
             for (comp, _, sign), derivative in zip(terms, gradients):
                 result[comp] += sign*tensor_apply(tuple(t.T for t in derivative), weight*curl)
-        if group.intersection is not None:
-            _, weights_cut, shape_cut = tables(space, group.widths, group.intersection,
-                                                space.degree + 2)
+        for bounds, delta in group.material_corrections:
+            _, weights_cut, shape_cut = tables(space, group.widths, bounds, space.degree+2)
             for c in range(3):
-                result[c] -= space.k0**2*group.contrast_epsilon * tensor_apply(
+                result[c] -= space.k0**2*delta * tensor_apply(
                     tuple(t.T for t in shape_cut[c]),
                     weights_cut*tensor_apply(shape_cut[c], coefficients[c]))
         cell_residual = np.concatenate([r.reshape(len(local), -1) for r in result], axis=1)
@@ -113,7 +112,7 @@ def waves_for_domain(cfg, domain):
 def contrast_rhs(space, cfg):
     rhs = np.zeros(space.size, dtype=np.complex128)
     nodes, weights = gauss(15)
-    scales = space.k0**2 * (space.eps_block - space.eps_air)
+    scales = space.k0**2 * (space.material_by_name["block"].epsilon - space.eps_air)
     for cell_index, lower, widths, bounds in space.material_boxes("block"):
         parts = []
         for comp in range(3):
@@ -203,11 +202,16 @@ def modal_observables(space, dtn, field, *, total_field=False):
         })
     r = sum(row["power_fraction"] for row in modes if row["side"] == "top")
     t = sum(row["power_fraction"] for row in modes if row["side"] == "bottom")
-    a_block = absorption(space, cfg, field, "block", space.eps_block, total_field=total_field)
-    a_sub = absorption(space, cfg, field, "substrate", space.eps_substrate, total_field=total_field)
-    return {"R_total": r, "T_total": t, "A_volume_total": a_block+a_sub,
-            "A_volume_grating": a_block, "A_volume_substrate": a_sub,
-            "energy_defect": r+t+a_block+a_sub-1., "modes": modes}
+    absorption_by_region = {
+        region.name: absorption(space, cfg, field, region.name, region.epsilon, total_field=total_field)
+        for region in space.materials
+    }
+    a_total = sum(absorption_by_region.values())
+    return {"R_total": r, "T_total": t, "A_volume_total": a_total,
+            "A_volume_grating": absorption_by_region.get("block"),
+            "A_volume_substrate": absorption_by_region.get("substrate"),
+            "A_volume_by_region": absorption_by_region,
+            "energy_defect": r+t+a_total-1., "modes": modes}
 
 
 def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=False):
@@ -301,8 +305,9 @@ def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=Fals
         "field_formulation": "total_field_dtn_port" if total_field else "layered_scattered_contrast_rhs",
         "algorithm": "matrix-free_cartesian_nedelec_right_gmres_xyfft_two_level_z_condensation",
         "epsilon_0": [space.background_epsilon.real, space.background_epsilon.imag],
-        "substrate_volume_fraction": space.material_fractions[0],
-        "grating_volume_fraction": space.material_fractions[1],
+        "substrate_volume_fraction": space.material_fractions.get("substrate"),
+        "grating_volume_fraction": space.material_fractions.get("block"),
+        "material_volume_fractions": space.material_fractions,
         "mode_count": len(modes), "fe_rows": space.size, "xy_fft_block_count": q_count,
         "aliased_port_modes": {str(q): sum(alias[0] == q for alias in dtn.aliases)
                                for q in inverse.blocks},

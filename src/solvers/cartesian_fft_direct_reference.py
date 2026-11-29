@@ -40,9 +40,9 @@ def independent_local_matrix(space, group):
             matrix[sl, sl] -= scale * (field.T @ (weight.ravel()[:, None] * field))
 
     mass(space.k0**2*group.base_epsilon, weight, basis)
-    if group.intersection is not None:
-        _, cut_weight, cut_basis = tables(space, group.widths, group.intersection, space.degree+2)
-        mass(space.k0**2*group.contrast_epsilon, cut_weight, cut_basis)
+    for bounds, delta in group.material_corrections:
+        _, cut_weight, cut_basis = tables(space, group.widths, bounds, space.degree+2)
+        mass(space.k0**2*delta, cut_weight, cut_basis)
     return matrix
 
 

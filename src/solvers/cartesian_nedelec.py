@@ -60,12 +60,35 @@ CURL_TERMS = (((2, 1, 1), (1, 2, -1)),
 
 
 @dataclass(frozen=True)
+class MaterialBox:
+    """A nonoverlapping rectangular region of a passive isotropic medium."""
+
+    name: str
+    epsilon: complex
+    bounds: tuple
+
+    def __post_init__(self):
+        bounds = np.asarray(self.bounds, dtype=float)
+        if (not isinstance(self.name, str) or not self.name or not np.isfinite(self.epsilon)
+                or complex(self.epsilon).imag < 0. or bounds.shape != (3, 2)
+                or np.any(~np.isfinite(bounds)) or np.any(bounds[:, 1] <= bounds[:, 0])):
+            raise ValueError("Invalid passive rectangular material region")
+        object.__setattr__(self, "epsilon", complex(self.epsilon))
+        object.__setattr__(self, "bounds", tuple(map(tuple, bounds)))
+
+
+def intersection(lower, upper, bounds):
+    cut = tuple((max(a, low) - a, min(b, high) - a)
+                for a, b, (low, high) in zip(lower, upper, bounds))
+    return cut if all(hi > lo for lo, hi in cut) else None
+
+
+@dataclass(frozen=True)
 class CellGroup:
     cells: tuple
     widths: tuple
     base_epsilon: complex
-    contrast_epsilon: complex
-    intersection: tuple | None
+    material_corrections: tuple
     indices: np.ndarray
     phases: np.ndarray
 
@@ -73,8 +96,8 @@ class CellGroup:
 class CartesianNedelec:
     """Structured periodic-xy coefficient map, cut material, and volume action."""
 
-    def __init__(self, axes, degree, kxy, *, substrate_z, eps_air, eps_substrate,
-                 block, eps_block, k0):
+    def __init__(self, axes, degree, kxy, *, eps_air, k0, materials=None,
+                 substrate_z=None, eps_substrate=None, block=None, eps_block=None):
         self.axes = tuple(np.array(axis, dtype=float) for axis in axes)
         if len(self.axes) != 3 or any(
             axis.ndim != 1 or len(axis) < 2 or np.any(~np.isfinite(axis))
@@ -83,17 +106,33 @@ class CartesianNedelec:
             raise ValueError("Expected three strictly increasing Cartesian axes")
         if not all(np.all(np.diff(axis) == np.diff(axis)[0]) for axis in self.axes[:2]):
             raise ValueError("The horizontal axes must be exactly uniform for FFT blocks")
-        if np.count_nonzero(self.axes[2] == substrate_z) != 1:
-            raise ValueError("The substrate interface must be a mesh plane")
         self.shape = tuple(len(axis) - 1 for axis in self.axes)
         self.degree = degree
         self.kxy = tuple(kxy)
         self.k0 = k0
-        self.block = tuple(tuple(v) for v in block)
-        self.substrate_z = substrate_z
-        self.eps_substrate = eps_substrate
-        self.eps_air = eps_air
-        self.eps_block = eps_block
+        self.eps_air = complex(eps_air)
+        if not np.isfinite(self.eps_air) or self.eps_air.imag < 0:
+            raise ValueError("Expected a finite passive ambient permittivity")
+        limits = tuple((ax[0], ax[-1]) for ax in self.axes)
+        if materials is None:
+            if np.count_nonzero(self.axes[2] == substrate_z) != 1:
+                raise ValueError("The substrate interface must be a mesh plane")
+            materials = (
+                MaterialBox("substrate", eps_substrate, (*limits[:2], (limits[2][0], substrate_z))),
+                MaterialBox("block", eps_block, block),
+            )
+        elif any(v is not None for v in (substrate_z, eps_substrate, block, eps_block)):
+            raise ValueError("Use either the legacy single grating or explicit material regions")
+        self.materials = tuple(materials)
+        self.material_by_name = {region.name: region for region in self.materials}
+        if len(self.materials) != len(self.material_by_name):
+            raise ValueError("Material region names must be unique")
+        for index, region in enumerate(self.materials):
+            if any(a < lo or b > hi for (a, b), (lo, hi) in zip(region.bounds, limits)):
+                raise ValueError(f"Material region is outside the domain: {region.name}")
+            if any(all(min(b, d) > max(a, c) for (a, b), (c, d) in zip(region.bounds, other.bounds))
+                   for other in self.materials[:index]):
+                raise ValueError(f"Overlapping material regions: {region.name}")
         p = degree
         self.local_shapes = [tuple(p + (axis != c) for axis in range(3)) for c in range(3)]
         self.component_slices = []
@@ -117,45 +156,45 @@ class CartesianNedelec:
         indices, phases = [], []
         group_cells = {}
         for cell in np.ndindex(self.shape):
-            widths, rectangle, base, contrast = self.cell_material(cell)
+            widths, base, corrections = self.cell_material(cell)
             idx, phase = self._mapping(cell)
             indices.append(idx)
             phases.append(phase)
-            group_cells.setdefault((widths, rectangle, base, contrast), []).append(len(indices) - 1)
+            group_cells.setdefault((widths, base, corrections), []).append(len(indices) - 1)
         self.indices = np.stack(indices)
         self.phases = np.stack(phases)
         self.groups = []
-        for (widths, rectangle, base, contrast), group in group_cells.items():
+        for (widths, base, corrections), group in group_cells.items():
             cells = tuple(np.unravel_index(j, self.shape) for j in group)
-            record = CellGroup(cells, widths, base, contrast, rectangle,
+            record = CellGroup(cells, widths, base, corrections,
                                self.indices[group], self.phases[group])
             self.groups.append(record)
         self.face_indices = tuple(self._face_indices(k) for k in (0, zsize))
-        size = np.prod([axis[-1] - axis[0] for axis in self.axes])
-        bounds = [max(0, min(hi, a[-1]) - max(lo, a[0]))
-                  for a, (lo, hi) in zip(self.axes, self.block)]
-        substrate_fraction = (substrate_z - self.axes[2][0]) / (
-            self.axes[2][-1] - self.axes[2][0])
-        block_fraction = np.prod(bounds) / size
-        self.material_fractions = (float(substrate_fraction), float(block_fraction))
-        self.background_epsilon = (
-            eps_air + substrate_fraction * (eps_substrate - eps_air)
-            + block_fraction * (eps_block - eps_air)
+        size = np.prod([hi-lo for lo, hi in limits])
+        self.material_fractions = {
+            region.name: float(np.prod([hi-lo for lo, hi in region.bounds]) / size)
+            for region in self.materials
+        }
+        self.background_epsilon = self.eps_air + sum(
+            self.material_fractions[region.name] * (region.epsilon-self.eps_air)
+            for region in self.materials
         )
 
     def cell_material(self, cell):
         lo = [axis[i] for axis, i in zip(self.axes, cell)]
         hi = [axis[i+1] for axis, i in zip(self.axes, cell)]
         widths = tuple(b - a for a, b in zip(lo, hi))
-        if hi[2] <= self.substrate_z:
-            return widths, None, self.eps_substrate, 0j
-        cut = tuple((max(a, l) - a, min(b, u) - a)
-                    for a, b, (l, u) in zip(lo, hi, self.block))
-        if any(b <= a for a, b in cut):
-            return widths, None, self.eps_air, 0j
-        if all(a == 0.0 and b == h for (a, b), h in zip(cut, widths)):
-            return widths, None, self.eps_block, 0j
-        return widths, cut, self.eps_air, self.eps_block - self.eps_air
+        corrections = []
+        for region in self.materials:
+            cut = intersection(lo, hi, region.bounds)
+            if cut is None:
+                continue
+            if all(a == 0.0 and b == h for (a, b), h in zip(cut, widths)):
+                return widths, region.epsilon, ()
+            delta = region.epsilon-self.eps_air
+            if delta:
+                corrections.append((cut, delta))
+        return widths, self.eps_air, tuple(corrections)
 
     def _mapping(self, cell):
         p = self.degree
@@ -195,30 +234,27 @@ class CartesianNedelec:
             base = group.base_epsilon if epsilon is None else epsilon
             local = volume_action(self.degree, group.widths, self.k0, base, value,
                                   self.local_shapes, self.component_slices)
-            if epsilon is None and group.intersection is not None:
-                apply_mass(self.degree, group.widths, group.intersection, value, local,
-                           self.local_shapes, self.component_slices,
-                           -self.k0**2 * group.contrast_epsilon)
+            if epsilon is None:
+                for bounds, delta in group.material_corrections:
+                    apply_mass(self.degree, group.widths, bounds, value, local,
+                               self.local_shapes, self.component_slices, -self.k0**2 * delta)
             np.add.at(out, group.indices, group.phases.conj() * local)
         return out
 
     def material_boxes(self, material):
-        """Yield physical cell offsets and reference bounds of integration boxes."""
-        for cell in np.ndindex(self.shape):
+        """Yield physical cell offsets and exact integration bounds for the region."""
+        region = self.material_by_name[material]
+        limits = [(int(np.searchsorted(axis, lo, side="right") - 1),
+                   int(np.searchsorted(axis, hi, side="left")))
+                  for axis, (lo, hi) in zip(self.axes, region.bounds)]
+        for offset in np.ndindex(tuple(end - start for start, end in limits)):
+            cell = tuple(start + step for (start, _), step in zip(limits, offset))
             lower = np.array([axis[i] for axis, i in zip(self.axes, cell)])
             upper = np.array([axis[i+1] for axis, i in zip(self.axes, cell)])
-            if material == "substrate":
-                bounds = tuple((0., h) for h in upper - lower)
-                if upper[2] > self.substrate_z:
-                    continue
-            elif material == "block":
-                bounds = tuple((max(a, l) - a, min(b, u) - a)
-                               for a, b, (l, u) in zip(lower, upper, self.block))
-                if any(b <= a for a, b in bounds):
-                    continue
-            else:
-                raise ValueError("Unknown material integration region")
-            yield np.ravel_multi_index(cell, self.shape), lower, upper - lower, bounds
+            bounds = intersection(lower, upper, region.bounds)
+            if bounds is None:
+                raise ArithmeticError("Material integration search found a disjoint cell")
+            yield np.ravel_multi_index(cell, self.shape), lower, upper-lower, bounds
 
 
 @lru_cache(maxsize=1024)

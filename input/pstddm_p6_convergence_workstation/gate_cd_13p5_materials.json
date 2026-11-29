@@ -1,0 +1,101 @@
+{
+  "wavelength_nm": 13.5,
+  "convention": "n_k stores [n,kappa] for exp(-i omega t); relative permittivity=(n+i*kappa)^2; relative permeability=1.",
+  "n_k": {
+    "Air": [
+      1,
+      0
+    ],
+    "Si": [
+      0.9992957910745066,
+      0.0018312049682622838
+    ],
+    "SiO2": [
+      0.97818,
+      0.01077
+    ],
+    "SiN": [
+      0.98071,
+      0.00626
+    ],
+    "SiGe": [
+      0.9977376441588043,
+      0.013489603972796213
+    ]
+  },
+  "material_id_assumptions": [
+    "The source staircased volume assigns the same optical identifier to crystalline and polycrystalline silicon. Use the same Si table for both and for the substrate.",
+    "The SiN coating measurement and the tabulated oxide index represent the corresponding material classes. No gate-specific film calibration is available."
+  ],
+  "rcwa_material_dir": "/home/fenics/Projects/multiphysics/multiphysics/cem/modeling/materials/dataNK",
+  "sources": {
+    "Si": {
+      "file": "Si_Franta2017_25C.txt",
+      "sha256": "36829b5c7038c3662a2644647bee3b27cb607e383f79630fd06c1ca82d7f9eb8",
+      "linear_nk_bracket_um": [
+        [
+          0.0127222223,
+          1.00529479329,
+          0.00179017603
+        ],
+        [
+          0.0136288214,
+          0.99830219115,
+          0.00183800049
+        ]
+      ]
+    },
+    "SiGe": {
+      "file": "Si11Ge89_Jellison1993.txt",
+      "sha256": "5cd1f664f2b6f506d212be33dd604c436605443c11a190663d8f39e9d22fd1cf",
+      "linear_nk_bracket_um": [
+        [
+          0.0127222223,
+          0.99783587456,
+          0.0128352446
+        ],
+        [
+          0.0136288214,
+          0.9977213745,
+          0.0135979839
+        ]
+      ]
+    },
+    "SiO2": {
+      "source": "J. Vac. Sci. Technol. B 22, 3049 (2004), Table I, 13.5 nm",
+      "url": "https://scholars.lib.ntu.edu.tw/server/api/core/bitstreams/79dfd853-15c9-414e-abbe-2b5df3bf64cf/content"
+    },
+    "SiN": {
+      "source": "Saadeh et al., Applied Optics 63 (2024), Table 4, experimental SiN, 13.5 nm",
+      "delta_beta": [
+        0.01929,
+        0.00626
+      ],
+      "url": "https://www.helmholtz-berlin.de/pubbin/oai_publication?ID=112901&VT=1"
+    }
+  },
+  "out_of_range_rcwa_tables": {
+    "Si_poly": [
+      "Si_eoptics.txt",
+      0.188,
+      "4c1e0c34edca056fcab9044fb79e762c054077e2f4a7011170c2bf76c15ca037"
+    ],
+    "SiO2": [
+      "SiO2_Franta2016_25C.txt",
+      0.0275043,
+      "cea37452914b6501881024cfbed549bfe8ebc753cdb6b30d7ef79adfd6a05324"
+    ],
+    "SiN": [
+      "Si3N4_Beliaev2022.txt",
+      0.19,
+      "3c39ab2b4da35cd097286ab1fc4f7b52f32174bfdaf9edabb988f3a22b11205e"
+    ]
+  },
+  "out_of_range_fields": [
+    "filename",
+    "min_wavelength_um",
+    "sha256"
+  ],
+  "model_yaml_sha256": "2218f10a52e7a558b7703c08b9509fdff161f2ff3058bb55cdd58fc426609a26",
+  "incidence_yaml_sha256": "d4cb8813a5e063ff3a9c56d84e09d4e80f6b015246f16b1d47885f58dd4c79ed"
+}
