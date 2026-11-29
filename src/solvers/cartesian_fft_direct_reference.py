@@ -28,7 +28,10 @@ def independent_local_matrix(space, group):
         for c, axis, sign in terms:
             derivative = list(basis[c])
             derivative[axis] = values(space.degree, c == axis, points[axis], True)/group.widths[axis]
-            curl[:, space.component_slices[c]] = sign*sampled_basis(derivative)
+            derivative_basis = sampled_basis(derivative)
+            if np.any(derivative_basis.imag != 0):
+                raise ValueError("Cartesian basis derivatives must be real")
+            curl[:, space.component_slices[c]] = sign*derivative_basis.real
         matrix += curl.T @ (weight.ravel()[:, None] * curl)
 
     def mass(scale, weight, bases):
@@ -113,6 +116,17 @@ def direct_port_matrices(space, cfg, modes, reduced_lookup, trace_count):
     return c, d
 
 
+def canonical_direct_csr(matrix):
+    """Keep every finite nonzero contribution, including subnormals."""
+    matrix.sum_duplicates()
+    matrix.sort_indices()
+    if not np.isfinite(matrix.data).all():
+        raise ValueError("Independent direct CSR contains nonfinite entries")
+    slots = matrix.nnz
+    matrix.eliminate_zeros()
+    return slots - matrix.nnz
+
+
 def assemble_reference(space, cfg, modes, rhs, *, admit, report):
     cell_internal, cell_trace = partition_element(space)
     all_trace = np.unique(space.indices[:, cell_trace])
@@ -157,8 +171,8 @@ def assemble_reference(space, cfg, modes, rhs, *, admit, report):
     del diag, rows, cols
     c, d = direct_port_matrices(space, cfg, modes, reduced, len(all_trace))
     matrix = bmat([[s, c], [d, eye(len(modes), dtype=np.complex128)]], format="csr")
-    matrix.sum_duplicates()
-    matrix.sort_indices()
+    zeros = canonical_direct_csr(matrix)
+    report(f"Independent direct removed {zeros} exact stored zeros")
     br = np.vstack((br, np.zeros((len(modes), rhs.shape[1]), dtype=np.complex128)))
 
     def recover(result, rhs_index):

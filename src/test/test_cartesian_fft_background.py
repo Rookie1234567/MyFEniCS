@@ -73,3 +73,23 @@ def test_independent_two_rhs_direct_same_grid_recovers_full_volume_and_flux():
     power = modal_observables(space, FourierDtn(space, cfg, modes),
                              recover(coefficients[:, 1], 1), total_field=True)
     assert abs(power["energy_defect"]) <= 1e-10
+
+def test_direct_csr_explicit_zeros_removed_before_mumps_borrow_but_tiny_entries_kept():
+    from scipy.sparse import csr_matrix
+    from src.solvers.cartesian_fft_direct_reference import canonical_direct_csr
+    from src.solvers.pstddm_bounded_aux_factor import _borrow_canonical_csr
+
+    small = np.nextafter(0., 1.)
+    matrix = csr_matrix((np.array([3.+1j, 0.j, small+0.j, 1.-1j]),
+                         np.array([0, 1, 0, 1], dtype=np.int32),
+                         np.array([0, 2, 4], dtype=np.int32)), shape=(2, 2))
+    with pytest.raises(ValueError, match="nonzero"):
+        _borrow_canonical_csr(matrix)
+    assert canonical_direct_csr(matrix) == 1
+    assert _borrow_canonical_csr(matrix) is matrix
+    assert matrix[1, 0] == small
+    matrix.data[-1] = np.inf
+    with pytest.raises(ValueError, match="nonfinite"):
+        canonical_direct_csr(matrix)
+    with pytest.raises(ValueError, match="finite"):
+        _borrow_canonical_csr(matrix)

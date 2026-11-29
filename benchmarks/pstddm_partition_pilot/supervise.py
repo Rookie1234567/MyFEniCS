@@ -265,10 +265,11 @@ def _workstation_limits(profile, model, case_id=None):
     _, cap, case_seconds, ledger_name = profiles[profile]
     if profile == "workstation-p6":
         from src.runners.pstddm_p6_convergence import (
-            FFT_CASE_ID, FFT_CASE_SECONDS, FFT_COMPARISON_CASE_ID, task_cap_for_case_id,
+            FFT_CASE_ID, FFT_CASE_SECONDS, FFT_COMPARISON_CASE_ID, FFT_DIRECT_RESUME_CASE_ID,
+            task_cap_for_case_id,
         )
         cap = task_cap_for_case_id(case_id)
-        if case_id in (FFT_CASE_ID, FFT_COMPARISON_CASE_ID):
+        if case_id in (FFT_CASE_ID, FFT_COMPARISON_CASE_ID, FFT_DIRECT_RESUME_CASE_ID):
             case_seconds = FFT_CASE_SECONDS
     return cap, case_seconds, ledger_name
 

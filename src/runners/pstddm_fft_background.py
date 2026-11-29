@@ -12,8 +12,8 @@ from src.common.modes_3d import outgoing_port_modes_3d
 from src.common.strict_json import atomic_json
 from src.io.input_loader import load_dat_input
 from src.runners.pstddm_p6_convergence import (
-    FFT_CASE_ID, FFT_CASE_SECONDS, FFT_COMPARISON_CASE_ID, HOST_RESERVE_BYTES,
-    ITERATIVE_100GB_CASE_ID, THREAD_VARIABLES,
+    FFT_CASE_ID, FFT_CASE_SECONDS, FFT_COMPARISON_CASE_ID, FFT_DIRECT_RESUME_CASE_ID,
+    HOST_RESERVE_BYTES, ITERATIVE_100GB_CASE_ID, THREAD_VARIABLES,
     _admission_callback, _validate_iterative_case, task_cap_for_case_id,
 )
 from src.runners.pstddm_workstation_case import (
@@ -27,6 +27,7 @@ def validate_fft_input(document):
     supported = {
         FFT_CASE_ID: "fft_background_iterative",
         FFT_COMPARISON_CASE_ID: "fft_background_comparison",
+        FFT_DIRECT_RESUME_CASE_ID: "fft_background_direct_resume",
     }
     case_id = document.get("case_id")
     mode = document.get("mode")
@@ -42,33 +43,40 @@ def file_sha(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def read_scattered_donor(scope, manifest, size):
-    directory = scope / "runs" / FFT_CASE_ID
+def read_fft_donor(scope, manifest, size, *, case_id, summary_name, vectors_name, total_field=False):
+    directory = scope / "runs" / case_id
     evidence = json.loads((directory/"artifact_hashes.json").read_text())
     hashes = {}
-    for name in ("run_manifest.json", "run_summary.json", "fft_residual_vectors.npz"):
+    for name in ("run_manifest.json", summary_name, vectors_name):
         path = directory/name
         actual = file_sha(path)
         if actual != evidence[name]["sha256"] or path.stat().st_size != evidence[name]["bytes"]:
             raise ValueError(f"Saved iterative evidence identity differs: {name}")
         hashes[name] = actual
     origin = json.loads((directory/"run_manifest.json").read_text())
-    if (origin["case_id"] != FFT_CASE_ID
+    if (origin["case_id"] != case_id
             or any(origin[key] != manifest[key] for key in
                    ("geometry", "wavelength_nm", "degree", "material", "mode_count"))):
         raise ValueError("Saved scattered field is on a different discretization")
-    summary = json.loads((directory/"run_summary.json").read_text())
-    if (summary["source_sha"] != origin["source_sha"] or not summary["numerical_gate_pass"]
-            or summary["residual_vectors_sha256"] != hashes["fft_residual_vectors.npz"]):
-        raise ValueError("Saved scattered solve is not numerically qualified")
-    with np.load(directory/"fft_residual_vectors.npz", allow_pickle=False) as arrays:
+    summary = json.loads((directory/summary_name).read_text())
+    if (not summary["numerical_gate_pass"] or summary["residual_vectors_sha256"] != hashes[vectors_name]
+            or (not total_field and summary["source_sha"] != origin["source_sha"])
+            or (total_field and summary["field_formulation"] != "total_field_dtn_port")):
+        raise ValueError("Saved iterative solve is not numerically qualified")
+    with np.load(directory/vectors_name, allow_pickle=False) as arrays:
         work = tuple(arrays[key] for key in ("solution", "rhs", "residual"))
     if any(a.shape != (size,) or a.dtype != np.complex128 or np.any(~np.isfinite(a)) for a in work):
         raise ValueError("Saved FFT vectors have invalid shape or values")
-    if np.linalg.norm(work[2])/np.linalg.norm(work[1]) > float(summary["full_residual_tolerance"]):
-        raise ValueError("Saved scattered residual failed independent audit")
-    return *work[:2], {"source_sha": origin["source_sha"], "input_sha256": origin["input_sha256"],
-                       "directory": str(directory), "sha256": hashes}
+    rhs_norm = np.linalg.norm(work[1])
+    if not np.isfinite(rhs_norm) or rhs_norm <= 0.:
+        raise ValueError("Saved iterative RHS norm must be finite and nonzero")
+    relative = np.linalg.norm(work[2])/rhs_norm
+    limit = float(summary.get("full_residual_tolerance", 1e-8))
+    if not np.isfinite(relative) or not np.isfinite(limit) or not 0. < limit <= 1e-8 or relative > limit:
+        raise ValueError("Saved iterative residual failed independent audit")
+    identity = {"source_sha": origin["source_sha"], "input_sha256": origin["input_sha256"],
+                "directory": str(directory), "sha256": hashes}
+    return work[0], work[1], identity, summary
 
 
 def save_arrays(output, stem, power, solution, rhs, residual):
@@ -79,12 +87,15 @@ def save_arrays(output, stem, power, solution, rhs, residual):
     return file_sha(vectors)
 
 
-def run_comparison(case, output, scope, manifest, space, cfg, modes, admit, report):
+def run_comparison(case, output, scope, manifest, space, cfg, modes, admit, report, *, direct_only):
     from benchmarks.pstddm_partition_pilot.supervise import _workstation_cgroup
     from src.solvers.cartesian_fft_direct_reference import field_errors, solve_direct
     from src.solvers.cartesian_fft_pilot import solve_pilot
 
-    scattered_iterative, scattered_rhs, origin = read_scattered_donor(scope, manifest, space.size)
+    scattered_iterative, scattered_rhs, origin, _ = read_fft_donor(
+        scope, manifest, space.size, case_id=FFT_CASE_ID, summary_name="run_summary.json",
+        vectors_name="fft_residual_vectors.npz",
+    )
     phase_record = output/"fft_comparison_phase.json"
     elapsed_start = time.monotonic()
     memory_receipts = []
@@ -98,19 +109,27 @@ def run_comparison(case, output, scope, manifest, space, cfg, modes, admit, repo
         memory_receipts.append(facts)
         atomic_json(output/"fft_comparison_memory_receipts.json", memory_receipts)
 
-    phase("matrix_free_total")
-    result, iterative, total_rhs, residual = solve_pilot(
-        space, cfg, modes, tolerance=float(case["full_residual_tolerance"]),
-        admit=admit, report=report, total_field=True,
-    )
-    result["residual_vectors_sha256"] = save_arrays(
-        output, "gmres_total", result["power"], iterative, total_rhs, residual,
-    )
-    atomic_json(output/"gmres_total_summary.json", result)
-    del residual
-    # The FFT background owner is local to solve_pilot and no pointer to its
-    # factors is returned. Assembly of the independent sparse direct begins here.
-    phase("fft_released")
+    if direct_only:
+        iterative, total_rhs, total_origin, result = read_fft_donor(
+            scope, manifest, space.size, case_id=FFT_COMPARISON_CASE_ID, total_field=True,
+            summary_name="gmres_total_summary.json", vectors_name="gmres_total_vectors.npz",
+        )
+        phase("saved_iterative_fields_loaded")
+    else:
+        total_origin = None
+        phase("matrix_free_total")
+        result, iterative, total_rhs, residual = solve_pilot(
+            space, cfg, modes, tolerance=float(case["full_residual_tolerance"]),
+            admit=admit, report=report, total_field=True,
+        )
+        result["residual_vectors_sha256"] = save_arrays(
+            output, "gmres_total", result["power"], iterative, total_rhs, residual,
+        )
+        atomic_json(output/"gmres_total_summary.json", result)
+        del residual
+        # The FFT background owner is local to solve_pilot and no pointer to its
+        # factors is returned. Assembly of the independent sparse direct begins here.
+        phase("fft_released")
     phase("direct")
     comparisons = {}
     def record(name, summary, direct, rhs, residual):
@@ -142,6 +161,7 @@ def run_comparison(case, output, scope, manifest, space, cfg, modes, admit, repo
         "scattered_field_energy_gate_pass": energy_ok(direct["solutions"]["scattered"]),
         "same_grid_field_comparisons_pass": match, "same_grid_field_comparisons": comparisons,
         "gmres_total": result, "direct": direct, "scattered_donor": origin,
+        "total_field_donor": total_origin,
         "memory_stage_receipts": memory_receipts,
     }
 
@@ -197,9 +217,10 @@ def run_fft_background_case(input_path, *, dry_run=False):
     )
     if space.size != geometry["independent_fe_rows"]:
         raise RuntimeError("FFT coefficient count disagrees with the tensor de Rham count")
-    if case_id == FFT_COMPARISON_CASE_ID:
+    if case_id in (FFT_COMPARISON_CASE_ID, FFT_DIRECT_RESUME_CASE_ID):
         result = run_comparison(case, output, scope, manifest, space, cfg, modes, admit,
-                                report=lambda line: print(line, flush=True))
+                                report=lambda line: print(line, flush=True),
+                                direct_only=(case_id == FFT_DIRECT_RESUME_CASE_ID))
         result.update(source_sha=handoff["source_sha"], input_sha256=loaded.input_sha256,
                       worker_elapsed_seconds=time.monotonic()-started)
         atomic_json(output/"run_summary.json", result)
