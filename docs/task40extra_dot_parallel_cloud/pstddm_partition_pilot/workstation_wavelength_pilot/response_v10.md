@@ -23,3 +23,9 @@ The supervised run reconstructed the preconditioner on node 1 and reproduced the
 Right-preconditioned GMRES began with zero initial field. Its first five residual estimates were 0.63212, 0.44033, 0.36870, 0.32430 and 0.29466. These are inner recurrence estimates for the right-preconditioned system. The full physical residual and boundary reflectance require the reconstructed field.
 
 Frozen source `a07033699668c50470c2e684d7c52d462ab415e9`. Run ID `gate_cd_z10_pose0_0p7135_p6_fft_nx10_ny128_nz32_same_factor_refinement`. The dedicated unit runs on fenics-ws CPUs 24–47 with NUMA policy bind:1, one mathematical thread and MemorySwapMax=0. Both attempts have separate run directories under `/home/fenics/Projects/laptop_share/benchmarks/artifacts/pstddm_workstation/runs/`.
+
+## Two-hour outcome
+
+The corrected background reached outer step 67. The final recorded Arnoldi estimate was 0.06270320522. At steps 10, 30 and 60 the values were 0.1329577898, 0.07247640497 and 0.06302031132. The original 7,200 s case limit ended this run, with 7,205.335 s including supervision closeout. Peak task memory was 123,737,587,712 B, peak sampled tree RSS was 123,478,835,200 B, task swap remained zero and no descendants remained after cleanup. The solver did not return a final physical field or independent full residual before cutoff, so there is no qualified diffraction result. Reaching 67 steps in this window establishes a convergence limitation for the tested uniform background, without establishing a mesh refinement error.
+
+[Terminal receipt and iteration history](outcomes/records/shortwave_refined_end.json)
