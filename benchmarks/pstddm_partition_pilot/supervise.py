@@ -264,9 +264,11 @@ def _workstation_limits(profile, model, case_id=None):
         raise ValueError('workstation profile/model mismatch')
     _, cap, case_seconds, ledger_name = profiles[profile]
     if profile == "workstation-p6":
-        from src.runners.pstddm_p6_convergence import FFT_CASE_ID, FFT_CASE_SECONDS, task_cap_for_case_id
+        from src.runners.pstddm_p6_convergence import (
+            FFT_CASE_ID, FFT_CASE_SECONDS, FFT_COMPARISON_CASE_ID, task_cap_for_case_id,
+        )
         cap = task_cap_for_case_id(case_id)
-        if case_id == FFT_CASE_ID:
+        if case_id in (FFT_CASE_ID, FFT_COMPARISON_CASE_ID):
             case_seconds = FFT_CASE_SECONDS
     return cap, case_seconds, ledger_name
 
@@ -485,6 +487,9 @@ def _workstation_profile_main(argv=None):
                     sample={'elapsed_seconds':elapsed,'process_group_id':pgid,'process_tree_rss_bytes':rss,
                             'process_tree_swap_bytes':swap,'processes':procs,'MemAvailable_bytes':mem['MemAvailable'],
                             'host_total_bytes':mem['MemTotal'],'disk_free_bytes':free,'cgroup':facts}
+                    phase_record = output/'fft_comparison_phase.json'
+                    if phase_record.is_file():
+                        sample['fft_comparison_phase'] = json.loads(phase_record.read_text())['phase']
                     samples.append(sample)
                     if rss+(512<<20)>tree_limit:raise RuntimeError('process tree exceeded profile cap with staging reserve')
                     if swap or facts['swap_current_bytes']:raise RuntimeError('task process group/cgroup used swap')

@@ -131,14 +131,43 @@ def contrast_rhs(space, cfg):
     return rhs
 
 
-def absorption(space, cfg, scattered, region, epsilon):
+def incident_boundary_rhs(space, cfg, modes):
+    """Original total-field Sommerfeld load on the top port."""
+    ki, _, _, ei, _, _ = _fresnel_components(cfg)
+    normal = np.array((0., 0., 1.))
+    traction = np.cross(1j*np.cross(ki, ei), normal)
+    outgoing = [mode for mode in modes if mode.side == "top" and mode.m == mode.n == 0]
+    if len(outgoing) != 2:
+        raise ValueError("Both zero-order tangential polarizations are required")
+    for mode in outgoing:
+        amplitude = np.vdot(mode.e_vector[:2], ei[:2]) / mode.electric_tangential_norm_sq
+        traction -= amplitude*np.cross(1j*np.cross(mode.k_vector, mode.e_vector), normal)
+    traction *= np.exp(1j*ki[2]*cfg.physical_z_max)/cfg.mu_r
+    rhs = np.zeros(space.size, dtype=np.complex128)
+    points, weights = gauss(28)
+    p = space.degree
+    for ix, iy in np.ndindex(space.shape[:2]):
+        cell = np.ravel_multi_index((ix, iy, space.shape[2]-1), space.shape)
+        for comp, sl in enumerate(space.component_slices[:2]):
+            matrices = []
+            for axis, index in enumerate((ix, iy)):
+                lo, hi = space.axes[axis][index:index+2]
+                phase = np.exp(1j*ki[axis]*(lo+(hi-lo)*points))
+                matrices.append(values(p, comp == axis, points).T @ ((hi-lo)*weights*phase))
+            indices = space.indices[cell, sl].reshape(space.local_shapes[comp])[:, :, p]
+            phases = space.phases[cell, sl].reshape(space.local_shapes[comp])[:, :, p]
+            np.add.at(rhs, indices, phases.conj()*traction[comp]*np.outer(*matrices))
+    return rhs
+
+
+def absorption(space, cfg, field, region, epsilon, *, total_field=False):
     integral = 0.
     for row, lower, widths, bounds in space.material_boxes(region):
         points, weights, basis = tables(space, widths, bounds, 15)
         position = np.meshgrid(*(o+h*x for o, h, x in zip(lower, widths, points)), indexing="ij")
         background = [(np.exp(1j*sum(kj*xj for kj, xj in zip(k, position))), amp)
-                      for k, amp in waves_for_domain(cfg, region)]
-        local = space.phases[row]*scattered[space.indices[row]]
+                      for k, amp in waves_for_domain(cfg, region)] if not total_field else []
+        local = space.phases[row]*field[space.indices[row]]
         for c, (sl, shape) in enumerate(zip(space.component_slices, space.local_shapes)):
             electric = tensor_apply(basis[c], local[sl].reshape(1, *shape))[0]
             electric += sum(phase * amp[c] for phase, amp in background)
@@ -146,16 +175,20 @@ def absorption(space, cfg, scattered, region, epsilon):
     return 0.5*space.k0*float(np.imag(epsilon))*integral/incident_power_3d(cfg)
 
 
-def modal_observables(space, dtn, scattered):
+def modal_observables(space, dtn, field, *, total_field=False):
     cfg = dtn.cfg
-    alpha = dtn.amplitudes(space.to_sectors(scattered))
-    _, kr, kt, _, er, et = _fresnel_components(cfg)
+    alpha = dtn.amplitudes(space.to_sectors(field))
+    ki, kr, kt, ei, er, et = _fresnel_components(cfg)
     modes = []
     incident = incident_power_3d(cfg)
     for mode, value in zip(dtn.modes, alpha):
         total = value
         if mode.m == mode.n == 0:
-            if mode.side == "top":
+            if total_field and mode.side == "top":
+                phase, vector = np.exp(1j*ki[2]*cfg.physical_z_max), -ei
+            elif total_field:
+                phase, vector = 0., ei
+            elif mode.side == "top":
                 phase, vector = np.exp(1j*kr[2]*cfg.physical_z_max), er
             else:
                 phase, vector = np.exp(1j*kt[2]*cfg.physical_z_min), et
@@ -165,23 +198,23 @@ def modal_observables(space, dtn, scattered):
             "side": mode.side, "m": mode.m, "n": mode.n,
             "polarization": mode.polarization, "propagating": bool(mode.propagating),
             "amplitude": [float(total.real), float(total.imag)],
-            "scattered_amplitude": [float(value.real), float(value.imag)],
+            "field_amplitude": [float(value.real), float(value.imag)],
             "power_fraction": float(power),
         })
-    r = sum(row["power_fraction"] for row in modes if row["side"] == "top" and row["propagating"])
-    t = sum(row["power_fraction"] for row in modes if row["side"] == "bottom" and row["propagating"])
-    a_block = absorption(space, cfg, scattered, "block", space.eps_block)
-    a_sub = absorption(space, cfg, scattered, "substrate", space.eps_substrate)
+    r = sum(row["power_fraction"] for row in modes if row["side"] == "top")
+    t = sum(row["power_fraction"] for row in modes if row["side"] == "bottom")
+    a_block = absorption(space, cfg, field, "block", space.eps_block, total_field=total_field)
+    a_sub = absorption(space, cfg, field, "substrate", space.eps_substrate, total_field=total_field)
     return {"R_total": r, "T_total": t, "A_volume_total": a_block+a_sub,
             "A_volume_grating": a_block, "A_volume_substrate": a_sub,
             "energy_defect": r+t+a_block+a_sub-1., "modes": modes}
 
 
-def solve_pilot(space, cfg, modes, *, tolerance, admit, report):
+def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=False):
     stages = {}
     start = monotonic()
     dtn = FourierDtn(space, cfg, modes)
-    rhs = contrast_rhs(space, cfg)
+    rhs = incident_boundary_rhs(space, cfg, modes) if total_field else contrast_rhs(space, cfg)
     stages["port_and_rhs"] = monotonic()-start
     report(f"Ports {len(modes)}, independent FE rows {space.size}, RHS norm {np.linalg.norm(rhs):.9e}")
 
@@ -262,9 +295,10 @@ def solve_pilot(space, cfg, modes, *, tolerance, admit, report):
     numerical_pass = finite and true_rel <= tolerance
     stages["original_residual"] = monotonic()-start
     start = monotonic()
-    observables = modal_observables(space, dtn, scattered) if finite else None
+    observables = modal_observables(space, dtn, scattered, total_field=total_field) if finite else None
     stages["power"] = monotonic()-start
     result = {
+        "field_formulation": "total_field_dtn_port" if total_field else "layered_scattered_contrast_rhs",
         "algorithm": "matrix-free_cartesian_nedelec_right_gmres_xyfft_two_level_z_condensation",
         "epsilon_0": [space.background_epsilon.real, space.background_epsilon.imag],
         "substrate_volume_fraction": space.material_fractions[0],

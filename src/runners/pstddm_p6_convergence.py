@@ -26,11 +26,12 @@ ITERATIVE_CASE_ID = "p6_h10_pstddm_diagnostic_13p5"
 ITERATIVE_100GB_CASE_ID = ITERATIVE_CASE_ID + "_retry1"
 ITERATIVE_100GB_REQUEST = 100_000_000_000
 FFT_CASE_ID = "p6_cartesian_fft_background_13p5"
+FFT_COMPARISON_CASE_ID = "p6_cartesian_fft_comparison_13p5"
 FFT_CASE_SECONDS = 6400
 
 
 def task_cap_for_case_id(case_id: str) -> int:
-    if case_id in (ITERATIVE_100GB_CASE_ID, FFT_CASE_ID):
+    if case_id in (ITERATIVE_100GB_CASE_ID, FFT_CASE_ID, FFT_COMPARISON_CASE_ID):
         page_size = os.sysconf("SC_PAGE_SIZE")
         return ITERATIVE_100GB_REQUEST // page_size * page_size
     return TASK_CAP_BYTES

@@ -48,3 +48,28 @@ def test_nonuniform_transverse_grid_refused():
     cfg, geometry, axes = settings()
     with pytest.raises(ValueError, match="exactly uniform"):
         CartesianNedelec(([0., 22., 50.], *axes[1:]), 2, (cfg.kx, cfg.ky), **geometry)
+
+def test_independent_two_rhs_direct_same_grid_recovers_full_volume_and_flux():
+    from scipy.sparse.linalg import splu
+
+    from src.solvers.cartesian_fft_direct_reference import assemble_reference
+    from src.solvers.cartesian_fft_pilot import incident_boundary_rhs, modal_observables
+
+    cfg, geometry, axes = settings()
+    space = CartesianNedelec(axes, 2, (cfg.kx, cfg.ky), **geometry)
+    modes = outgoing_port_modes_3d(cfg)
+    contrast = contrast_rhs(space, cfg)
+    incident = incident_boundary_rhs(space, cfg, modes)
+    assert relative_defect(contrast, incident) > 0.1
+    rhs = np.column_stack((contrast, incident))
+    matrix, reduced_rhs, recover = assemble_reference(
+        space, cfg, modes, rhs, admit=lambda *args, **kwargs: None, report=lambda _: None,
+    )
+    coefficients = splu(matrix.tocsc()).solve(reduced_rhs)
+    for i in (0, 1):
+        full = recover(coefficients[:, i], i)
+        true_action = quadrature_apply(space, full) + physical_surface_action(space, cfg, modes, full)
+        assert relative_defect(true_action, rhs[:, i]) <= 1e-10
+    power = modal_observables(space, FourierDtn(space, cfg, modes),
+                             recover(coefficients[:, 1], 1), total_field=True)
+    assert abs(power["energy_defect"]) <= 1e-10

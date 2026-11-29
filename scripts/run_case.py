@@ -117,14 +117,14 @@ def main(argv: list[str] | None = None) -> int:
             changed = {key for key, value in vars(args).items() if value != defaults[key]}
             if changed - {"validate_only", "dry_run"}:
                 raise InputError("p6 convergence accepts only --validate-only or --dry-run")
-            if marker.document.get("mode") == "fft_background_iterative":
+            if marker.document.get("mode") in {"fft_background_iterative", "fft_background_comparison"}:
                 from src.runners.pstddm_fft_background import run_fft_background_case
                 result = run_fft_background_case(
                     args.input_path, dry_run=bool(args.validate_only or args.dry_run),
                 )
                 print(json.dumps(result, sort_keys=True, allow_nan=False))
                 return 0 if result["status"] in {
-                    "VALID_CONFIGURATION_NOT_RUN", "FFT_ITERATIVE_GATE_PASS",
+                    "VALID_CONFIGURATION_NOT_RUN", "FFT_ITERATIVE_GATE_PASS", "FFT_COMPARISON_GATE_PASS",
                 } else 4
             from src.runners.pstddm_p6_convergence import run_p6_convergence_case
             result = run_p6_convergence_case(
