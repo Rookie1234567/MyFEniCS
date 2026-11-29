@@ -124,6 +124,12 @@ def test_resident_archive_reuses_exact_blocks_without_refactoring_or_online_read
     assert resident.reopened_count == space.nsectors and resident.built_count == 0
     monkeypatch.setattr(resident, "_read_pack", unexpected_call)
 
+    streamed_readonly = bank.StreamedFFTBackgroundInverse(
+        space, dtn, keys, root, read_only=True, required_complete_sha256=digest, **options
+    )
+    assert streamed_readonly.reopened_count == space.nsectors and streamed_readonly.built_count == 0
+
+
     def apply_background(field):
         return background.apply(field) + dtn.apply_explicit_modes(field)
 
@@ -133,5 +139,18 @@ def test_resident_archive_reuses_exact_blocks_without_refactoring_or_online_read
         expected = refine_background_once(streamed.solve(rhs), rhs, apply_background, streamed.solve)
         actual = refine_background_once(resident.solve(rhs), rhs, apply_background, resident.solve)
         np.testing.assert_array_equal(actual, expected)
+        streamed_result = refine_background_once(
+            streamed_readonly.solve(rhs), rhs, apply_background, streamed_readonly.solve
+        )
+        np.testing.assert_array_equal(streamed_result, expected)
         assert relative_defect(apply_background(actual), rhs) < 1e-10
     assert resident.evidence()["logical_pack_read_bytes"] == 0
+    streamed_evidence = streamed_readonly.evidence()
+    assert streamed_evidence["max_live_factor_q"] == 1
+    assert streamed_evidence["sweeps"] == 4 and streamed_evidence["qwise_sweeps"] == 0
+    assert streamed_evidence["logical_pack_read_bytes"] == 4*streamed_evidence["complete_pack_bytes"]
+    data_path = next(root.glob("q_*.npz"))
+    data_path.rename(data_path.with_suffix(".missing"))
+    with pytest.raises(FileNotFoundError, match="required complete archive"):
+        bank.StreamedFFTBackgroundInverse(space, dtn, keys, root, read_only=True,
+                                          required_complete_sha256=digest, **options)

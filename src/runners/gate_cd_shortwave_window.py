@@ -10,12 +10,14 @@ WINDOW_SECONDS = 86400
 STREAMED_BANK_CASE = "gate_cd_z10_pose0_0p7135_p6_layered_streamed_bank_continuation"
 STREAMED_QREFINE_CASE = "gate_cd_z10_pose0_0p7135_p6_layered_streamed_q_refinement"
 RESIDENT_ARCHIVE_CASE = "gate_cd_z10_pose0_0p7135_p6_layered_resident_archive_continuation"
+STREAMED_EXISTING_CASE = "gate_cd_z10_pose0_0p7135_p6_layered_streamed_existing_archive_continuation"
 CASE_LIMITS = {
     SELECTED_CASE: 1800,
     CONTINUATION_CASE: WINDOW_SECONDS,
     STREAMED_BANK_CASE: WINDOW_SECONDS,
     STREAMED_QREFINE_CASE: WINDOW_SECONDS,
     RESIDENT_ARCHIVE_CASE: WINDOW_SECONDS,
+    STREAMED_EXISTING_CASE: WINDOW_SECONDS,
 }
 
 

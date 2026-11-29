@@ -256,12 +256,17 @@ def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=Fals
                 layer_keys=None, observe_incident_background=None,
                 initial_physical_field=None, initial_residual_expected=None, max_steps=100,
                 streamed_bank_root=None, streamed_bank_identity=None, observe_streamed_bank=None,
-                qualify_streamed_qwise=False,resident_archive_complete_sha256=None):
-    if resident_archive_complete_sha256 is not None and (
+                qualify_streamed_qwise=False,resident_archive_complete_sha256=None,
+                streamed_existing_archive_complete_sha256=None):
+    archive_required = (resident_archive_complete_sha256 is not None
+                        or streamed_existing_archive_complete_sha256 is not None)
+    if resident_archive_complete_sha256 is not None and streamed_existing_archive_complete_sha256 is not None:
+        raise ValueError("Resident and single-slot FFT archive policies are mutually exclusive")
+    if archive_required and (
         streamed_bank_root is None or layer_keys is None or qualify_streamed_qwise
         or not total_field or not background_refinement or observe_background_checks is None
     ):
-        raise ValueError("Resident archived factors require the original physical correction and layered total field")
+        raise ValueError("Required complete archived factors retain the original layered full physical correction")
     if qualify_streamed_qwise and (streamed_bank_root is None or layer_keys is None
                                    or not total_field or not background_refinement
                                    or observe_background_checks is None):
@@ -345,15 +350,18 @@ def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=Fals
 
         if not batch_layer_rhs or streamed_bank_identity is None:
             raise ValueError("Streamed bank requires the frozen batched exact q representation")
-        if resident_archive_complete_sha256 is None:
-            report(f"Building or reopening {q_count} exact streamed two-level FFT background blocks")
-        else:
+        if resident_archive_complete_sha256 is not None:
             report(f"Validating and decoding {q_count} complete exact archived FFT factors into memory")
+        elif streamed_existing_archive_complete_sha256 is not None:
+            report(f"Validating {q_count} complete exact archived FFT factors for a single read-only slot")
+        else:
+            report(f"Building or reopening {q_count} exact streamed two-level FFT background blocks")
         inverse = StreamedFFTBackgroundInverse(
             space,dtn,layer_keys,streamed_bank_root,admit=admit,report=report,
             consumer_identity=streamed_bank_identity,publish_receipt=observe_streamed_bank,
-            read_only=resident_archive_complete_sha256 is not None,
+            read_only=archive_required,
             resident_complete_sha256=resident_archive_complete_sha256,
+            required_complete_sha256=streamed_existing_archive_complete_sha256,
         )
     stages["background_setup"] = monotonic()-start
     start = monotonic()
@@ -702,6 +710,7 @@ def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=Fals
         "qwise_fixed_correction_requested":qualify_streamed_qwise,
         "qwise_fixed_correction_selected":use_qwise,
         "resident_archive_complete_sha256":resident_archive_complete_sha256,
+        "streamed_existing_archive_complete_sha256":streamed_existing_archive_complete_sha256,
         "fixed_background_refinement_steps": int(background_refinement),
         "background_inverse_child_work": background_work,
         "scipy_gmres_info": int(info),

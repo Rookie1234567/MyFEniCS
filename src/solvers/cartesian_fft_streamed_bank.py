@@ -219,7 +219,7 @@ class StreamedFFTBackgroundInverse:
     """One immutable complete q block resident, shared by solves from the same bank."""
 
     def __init__(self,space,dtn,keys,root,*,admit,report,consumer_identity,read_only=False,
-                 publish_receipt=None,resident_complete_sha256=None):
+                 publish_receipt=None,resident_complete_sha256=None,required_complete_sha256=None):
         self.space = space
         self.dtn = dtn
         self.keys = keys
@@ -231,8 +231,11 @@ class StreamedFFTBackgroundInverse:
         self.cache_advice_success = 0
         self.cache_advice_total = 0
         self.resident = resident_complete_sha256 is not None
-        if self.resident and not read_only:
-            raise ValueError("A resident FFT bank may only decode a preexisting complete archive")
+        if self.resident and required_complete_sha256 is not None:
+            raise ValueError("Specify only one complete FFT archive authority")
+        required_sha = resident_complete_sha256 if self.resident else required_complete_sha256
+        if required_sha is not None and not read_only:
+            raise ValueError("Required complete FFT archives are opened read-only")
         self.read_only = read_only
         self.resident_open_decode_seconds = 0.
         self.resident_open_logical_bytes = 0
@@ -290,12 +293,15 @@ class StreamedFFTBackgroundInverse:
                 or prior_completion.get("identity_sha256")!=self.identity_sha256
                 or prior_completion.get("q_count")!=space.nsectors):
                 raise ValueError("Existing complete FFT bank manifest differs")
-        if self.resident:
-            if prior_completion is None or file_hash(complete_path)!=resident_complete_sha256:
-                raise ValueError("Resident FFT bank does not match its required complete archive manifest")
+        if required_sha is not None:
+            if prior_completion is None or file_hash(complete_path)!=required_sha:
+                raise ValueError("FFT bank does not match its required complete archive manifest")
             if (prior_completion["q_order"]!=[list(q) for q in np.ndindex(space.shape[:2])]
                 or len(prior_completion["packs"])!=space.nsectors):
-                raise ValueError("Resident archive does not have the complete original ordered q coverage")
+                raise ValueError("Archive does not have the complete original ordered q coverage")
+            for q in np.ndindex(space.shape[:2]):
+                if any(not path.is_file() or path.is_symlink() for path in self._paths(q)):
+                    raise FileNotFoundError(f"Missing or noncanonical required complete archive q {q}")
         intended = self.space.nsectors*(self.layout.payload_bytes+ARRAY_ARCHIVE_ALLOWANCE)
         missing_room = sum(not self._paths(q)[1].exists() for q in np.ndindex(space.shape[:2])) * (
             self.layout.payload_bytes + ARRAY_ARCHIVE_ALLOWANCE)
@@ -335,11 +341,11 @@ class StreamedFFTBackgroundInverse:
             else:
                 self.reopened_count += 1
             self._verify_pack(q,data,receipt,freshly_written=freshly_written,keep_pages=self.resident)
-            if self.resident:
+            if required_sha is not None:
                 current = self.entries[q]["receipt"]
                 qualified = prior_completion["packs"][index-1]
                 if any(current[key]!=qualified[key] for key in ("q","filename","bytes","sha256")):
-                    raise ValueError(f"Resident q={q} does not match its complete archive manifest")
+                    raise ValueError(f"Existing q={q} does not match its complete archive manifest")
             if self.resident or index<=4:
                 measure_begin = monotonic()
                 check = self._read_pack(q)
@@ -385,8 +391,8 @@ class StreamedFFTBackgroundInverse:
             })
         if complete_path.is_file():
             self.bank_complete_sha256 = file_hash(complete_path)
-        if self.resident and self.bank_complete_sha256!=resident_complete_sha256:
-            raise ValueError("Complete resident archive manifest changed during read-only adoption")
+        if required_sha is not None and self.bank_complete_sha256!=required_sha:
+            raise ValueError("Complete archive manifest changed during read-only adoption")
         self._publish("setup_complete")
 
     def _admit_remaining_resident_q(self):
