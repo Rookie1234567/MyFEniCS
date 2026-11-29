@@ -1,0 +1,28 @@
+# Same taper: independent continuum and contrast-decomposition checks
+
+Case: λ=0.7 nm, nonseparable rectangular cross-section taper with linearly moving edges, periods 18.5185185 nm, height 44.4444444 nm, grazing 1°, azimuth 90°, p-polarized incidence, air domain above Si. This is the previously solved scaled fixture, not a production or standard sample.
+
+## Independent run
+Solve the continuum volume integral equation `E = E0 + G0(delta_epsilon E)` by a converged fixed-point iteration. E0 and G0 are the air–Si planar solutions. Use the analytical x-y Fourier coefficients of the box section as a function of z, truncated Toeplitz convolution by padded FFT, and split numerical quadrature along z for the analytic Green propagation. Retain the longitudinal local (delta) term of Maxwell's dyadic Green distribution; the integral does not import the FEM basis, assembly, boundary trace, field or data. After convergence, report both outgoing tangential s/p complex coefficients in the same centered phase convention. A uniform slab at three material increments is reproduced against exact Fresnel transfer. An independent explicit sum over intermediate harmonics checks the second-Born term; the full reference is not truncated after the first or second scattering event.
+
+Refine transverse spectral cutoff and z product quadrature separately and together. A second run reconstructs all retained port powers and analytically integrates the loss of the inclusion from the modal electric field and polarization. Evanescent substrate channels can convey nonzero power into the lossy half-space; keep that convention aligned with the FE audit. The latest values plus same-grid/same-order comparisons are in `taper_spectral_continuum_receipt07.json`.
+
+## Finite element diagnostic
+Keep the original full-wave H(curl) operator and 7865 physical DtN orders; scale only the material contrast of the tapered inclusion by eta = 0.125, 0.25, 0.5, or 1. The air–Si substrate interface is held fixed. Each cold solve starts at zero on the same p2 50×50×85 mesh. The total constitutive operator varies by eta, the geometry is identical, and the restarted right-preconditioned GMRES method is unchanged. We observe 4/4/5/6 steps and independent discrete residual at most 1.5e-11. Scaling the source in the Green readout as well as in the solve is essential. Compare R/T vectors separately, using relative Euclidean norm in their two components, not relative intensity.
+
+Fit C(eta)/eta as a complex quadratic on the first three increments; its constant and linear terms estimate the first and second scattering coefficients. Keep the true contrast case eta=1 out of this fit. Repeat using all four values as a robustness comparison. The reciprocal volume readout yields accurate first coefficients but less accurate second ones; the raw trace can already be wrong at first order. This establishes that remaining discrepancy is not just the outgoing trace extractor: the first scattered field is used to drive the second scattering and is still inaccurately propagated within the FE calculation. Difference substitution with the continuum's first and second coefficients is only an error-attribution test on the held-out full contrast, not a proposed production calibration.
+
+## Reproduction
+From this directory use a single BLAS thread:
+- `python born2_taper_continuum07.py`
+- `python taper_spectral_vie07.py uniform`
+- For independent reference and refinements: `python taper_spectral_vie07.py 56 96 5 13`; same with `56 144 6 13`, `72 96 5 13`, `88 120 6 13`. Repeat the first with trailing argument 1 for the volume+all-port energy audit.
+- From the parent directory, `bash axial_20261127/taper_contrast_sweep07.sh`. Then here `PYTHONPATH=.. python taper_contrast_observe07.py`.
+- `python consolidate_taper_spectral07.py`.
+
+This is an independent numerical benchmark, not an analytical truth certificate. The favorable fixed-point convergence is case-specific, not a promise for larger, stronger-contrast or resonant geometries. The observed energy conservation of each method does not prove accuracy of every weak port. No full-size standard sample was run.
+
+## Verified independent reference and contrast result
+Four transverse/vertical refinement combinations converge to within 1.25e-5 relative across the selected complex R/T vectors, with the two finest lateral cutoffs differing at most 3.26e-6. The largest independent reference, 88/120/6, reached a normalized successive-field difference 2.12e-10 in nine steps (3.14 GiB main-process peak; wall clock not used for a performance claim). The 56/96/5 all-port reconstruction gives R=0.10793328774165, T=0.88084476411599, A=0.01122194813899; their energy gap is 3.37e-12. At (−1,−46), independent reflected power is 2.114285963e-12. The 19.03 M FE powers are 5.562607173e-11 (raw port) and 2.185336232e-12 (same field, volume readout); complex reflected error falls from 4.224 to 0.02109 relative. For its five measured targets, the volume-readout maximum complex relative error is 2.11% in R and 0.747% in T. The first and second continuum scattering coefficients agree with independently evaluated expressions to 3.91e-11 and 3.61e-6 relative maxima, respectively. A slab crosscheck of the complete iteration at three contrasts has relative complex error below 5.59e-13.
+
+On the 5.12 M FE contrast sweep, the extrapolated first coefficient of every selected Green observable differs from the continuum by less than 0.015%, while the second one differs by up to 29.5%. Subtracting just those first/second defects reduces the held-out η=1 maximum error from 5.77% to 0.955%. That substitution is a diagnostic of the dominant propagation error, not a reusable blind correction.
