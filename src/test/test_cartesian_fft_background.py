@@ -93,3 +93,45 @@ def test_direct_csr_explicit_zeros_removed_before_mumps_borrow_but_tiny_entries_
         canonical_direct_csr(matrix)
     with pytest.raises(ValueError, match="finite"):
         _borrow_canonical_csr(matrix)
+
+
+def test_resident_archive_reuses_exact_blocks_without_refactoring_or_online_reads(tmp_path, monkeypatch):
+    from src.solvers import cartesian_fft_streamed_bank as bank
+    from src.solvers.cartesian_fft_background import LayeredBackgroundVolume, VerticalBlock
+    from src.solvers.cartesian_fft_pilot import refine_background_once
+
+    cfg, geometry, axes = settings()
+    space = CartesianNedelec(axes, 2, (cfg.kx, cfg.ky), **geometry)
+    dtn = FourierDtn(space, cfg, outgoing_port_modes_3d(cfg))
+    keys = tuple(zip(np.diff(axes[2]), (.9999+.001j, .9998+.001j, .9997+.001j, 1.+.001j), strict=True))
+    background = LayeredBackgroundVolume(space, keys)
+    options = dict(admit=lambda *args, **kwargs: None, report=lambda _: None,
+                   consumer_identity={"fixture": True})
+    root = tmp_path / "bank"
+    monkeypatch.setattr(bank, "DISK_RESERVE_BYTES", 0)
+    streamed = bank.StreamedFFTBackgroundInverse(space, dtn, keys, root, **options)
+    digest = bank.file_hash(root / "bank_complete.json")
+
+    def unexpected_call(*args, **kwargs):
+        pytest.fail("Reopening the archive must use the stored factors for every solve")
+
+    monkeypatch.setattr(VerticalBlock, "__init__", unexpected_call)
+    with pytest.raises(ValueError, match="required complete archive manifest"):
+        bank.StreamedFFTBackgroundInverse(space, dtn, keys, root, read_only=True,
+                                          resident_complete_sha256="0"*64, **options)
+    resident = bank.StreamedFFTBackgroundInverse(space, dtn, keys, root, read_only=True,
+                                                 resident_complete_sha256=digest, **options)
+    assert resident.reopened_count == space.nsectors and resident.built_count == 0
+    monkeypatch.setattr(resident, "_read_pack", unexpected_call)
+
+    def apply_background(field):
+        return background.apply(field) + dtn.apply_explicit_modes(field)
+
+    rng = np.random.default_rng(77)
+    for _ in range(2):
+        rhs = rng.normal(size=space.size) + 1j*rng.normal(size=space.size)
+        expected = refine_background_once(streamed.solve(rhs), rhs, apply_background, streamed.solve)
+        actual = refine_background_once(resident.solve(rhs), rhs, apply_background, resident.solve)
+        np.testing.assert_array_equal(actual, expected)
+        assert relative_defect(apply_background(actual), rhs) < 1e-10
+    assert resident.evidence()["logical_pack_read_bytes"] == 0

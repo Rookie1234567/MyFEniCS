@@ -15,7 +15,7 @@ from scipy.linalg import _fblas, _flapack
 
 from src.common.strict_json import atomic_json
 
-from .cartesian_fft_background import Elimination, VerticalBlock, layer_rows
+from .cartesian_fft_background import Elimination, FFTBackgroundInverse, VerticalBlock, layer_rows
 from .cartesian_nedelec import dense_cell_matrix
 
 
@@ -191,6 +191,24 @@ class BlockLayout:
         return block
 
 
+def resident_decode_budget(layout,sector_count,coefficient_rows,ready=0):
+    remaining = sector_count-ready
+    fields = {
+        "loaded_q":ready,"remaining_q":remaining,
+        "resident_numeric_array_payload_bytes":ready*layout.payload_bytes,
+        "remaining_numeric_array_payload_bytes":remaining*layout.payload_bytes,
+        "remaining_python_wrapper_margin_bytes":remaining*(1 << 20),
+        "future_krylov_and_work_vector_bytes":45*16*coefficient_rows,
+        "single_file_and_conversion_scratch_bytes":3*layout.payload_bytes+(512 << 20),
+        "includes_no_new_lu":True,"read_only_complete_archive":True,
+    }
+    additional = sum(fields[key] for key in (
+        "remaining_numeric_array_payload_bytes","remaining_python_wrapper_margin_bytes",
+        "future_krylov_and_work_vector_bytes","single_file_and_conversion_scratch_bytes",
+    ))
+    return additional,fields
+
+
 @dataclass(frozen=True)
 class FactorInventory:
     layer_factor_count: int
@@ -201,7 +219,7 @@ class StreamedFFTBackgroundInverse:
     """One immutable complete q block resident, shared by solves from the same bank."""
 
     def __init__(self,space,dtn,keys,root,*,admit,report,consumer_identity,read_only=False,
-                 publish_receipt=None):
+                 publish_receipt=None,resident_complete_sha256=None):
         self.space = space
         self.dtn = dtn
         self.keys = keys
@@ -212,7 +230,14 @@ class StreamedFFTBackgroundInverse:
         self.layout = BlockLayout(space,keys)
         self.cache_advice_success = 0
         self.cache_advice_total = 0
+        self.resident = resident_complete_sha256 is not None
+        if self.resident and not read_only:
+            raise ValueError("A resident FFT bank may only decode a preexisting complete archive")
         self.read_only = read_only
+        self.resident_open_decode_seconds = 0.
+        self.resident_open_logical_bytes = 0
+        self.resident_solve_seconds = 0.
+        self.resident_solve_calls = 0
         identity = expected_identity(space,dtn,keys,6)
         payload = json.dumps(identity,sort_keys=True,separators=(",",":")).encode()
         self.identity_sha256 = hashlib.sha256(payload).hexdigest()
@@ -265,22 +290,31 @@ class StreamedFFTBackgroundInverse:
                 or prior_completion.get("identity_sha256")!=self.identity_sha256
                 or prior_completion.get("q_count")!=space.nsectors):
                 raise ValueError("Existing complete FFT bank manifest differs")
+        if self.resident:
+            if prior_completion is None or file_hash(complete_path)!=resident_complete_sha256:
+                raise ValueError("Resident FFT bank does not match its required complete archive manifest")
+            if (prior_completion["q_order"]!=[list(q) for q in np.ndindex(space.shape[:2])]
+                or len(prior_completion["packs"])!=space.nsectors):
+                raise ValueError("Resident archive does not have the complete original ordered q coverage")
         intended = self.space.nsectors*(self.layout.payload_bytes+ARRAY_ARCHIVE_ALLOWANCE)
         missing_room = sum(not self._paths(q)[1].exists() for q in np.ndindex(space.shape[:2])) * (
             self.layout.payload_bytes + ARRAY_ARCHIVE_ALLOWANCE)
         if not read_only and shutil.disk_usage(self.root).free < DISK_RESERVE_BYTES+missing_room:
             raise OSError("Complete streamed FFT bank disk envelope crosses the configured floor")
-        self.admit("streamed_fft_one_block_setup",self.local_bound+(
-                    len(self.layout.layer_unique)*self.space.local_size**2*16),estimate_basis={
-                    "one_resident_q":True,"pack_payload_bytes_per_q":self.layout.payload_bytes,
-                    "all_pack_bytes_upper":intended,"new_pack_bytes_upper":missing_room,
-                    "read_only_bank":read_only})
+        if not self.resident:
+            self.admit("streamed_fft_one_block_setup",self.local_bound+(
+                        len(self.layout.layer_unique)*self.space.local_size**2*16),estimate_basis={
+                        "one_resident_q":True,"pack_payload_bytes_per_q":self.layout.payload_bytes,
+                        "all_pack_bytes_upper":intended,"new_pack_bytes_upper":missing_room,
+                        "read_only_bank":read_only})
         started = monotonic()
         hx,hy = (axis[1]-axis[0] for axis in space.axes[:2])
         backgrounds = None
         self.built_count = 0
         self.reopened_count = 0
         for index,q in enumerate(np.ndindex(space.shape[:2]),1):
+            if self.resident and (index==1 or index%32==1):
+                self._admit_remaining_resident_q()
             data,receipt = self._paths(q)
             freshly_written = None
             if not receipt.exists():
@@ -300,20 +334,34 @@ class StreamedFFTBackgroundInverse:
                 self.built_count += 1
             else:
                 self.reopened_count += 1
-            self._verify_pack(q,data,receipt,freshly_written=freshly_written)
-            if index<=4:
+            self._verify_pack(q,data,receipt,freshly_written=freshly_written,keep_pages=self.resident)
+            if self.resident:
+                current = self.entries[q]["receipt"]
+                qualified = prior_completion["packs"][index-1]
+                if any(current[key]!=qualified[key] for key in ("q","filename","bytes","sha256")):
+                    raise ValueError(f"Resident q={q} does not match its complete archive manifest")
+            if self.resident or index<=4:
                 measure_begin = monotonic()
                 check = self._read_pack(q)
-                del check
-                self.calibration_read_seconds += monotonic()-measure_begin
-                self.calibration_read_bytes += self.entries[q]["stat"][1]
+                decoded = monotonic()-measure_begin
+                length = self.entries[q]["stat"][1]
                 self._advise(data)
-                if index==min(4,space.nsectors):
-                    printout = self.evidence()["early_read_calibration"]
-                    self.report("Streamed FFT first-pack read+decode calibration " + json.dumps(printout))
-            self.blocks[q] = FactorInventory(len(self.layout.layer_unique),len(self.layout.groups_active))
+                if self.resident:
+                    self.blocks[q] = check
+                    self.resident_open_decode_seconds += decoded
+                    self.resident_open_logical_bytes += length
+                del check
+                if index<=4:
+                    self.calibration_read_seconds += decoded
+                    self.calibration_read_bytes += length
+                    if index==min(4,space.nsectors):
+                        printout = self.evidence()["early_read_calibration"]
+                        self.report("FFT archive first-pack read+decode calibration " + json.dumps(printout))
+            if not self.resident:
+                self.blocks[q] = FactorInventory(len(self.layout.layer_unique),len(self.layout.groups_active))
             if index==1 or index%16==0 or index==space.nsectors:
-                self.report(f"Streamed FFT background q={q} ready ({index}/{space.nsectors})")
+                storage = "Resident archive" if self.resident else "Streamed"
+                self.report(f"{storage} FFT background q={q} ready ({index}/{space.nsectors})")
                 self._sample()
                 if not read_only:
                     atomic_json(self.root/"progress.json",self.evidence())
@@ -337,7 +385,16 @@ class StreamedFFTBackgroundInverse:
             })
         if complete_path.is_file():
             self.bank_complete_sha256 = file_hash(complete_path)
+        if self.resident and self.bank_complete_sha256!=resident_complete_sha256:
+            raise ValueError("Complete resident archive manifest changed during read-only adoption")
         self._publish("setup_complete")
+
+    def _admit_remaining_resident_q(self):
+        # File pages and decode temporaries coexist for the current pack. The
+        # callback checks live cgroup, task-tree and node-1 free memory again for
+        # each prefix, including any file cache the kernel has not yet reclaimed.
+        extra,basis = resident_decode_budget(self.layout,self.space.nsectors,self.space.size,len(self.blocks))
+        self.admit("resident_fft_archive_remaining_decode",extra,estimate_basis=basis)
 
     def _publish(self,phase):
         if self.publish_receipt is not None:
@@ -405,7 +462,7 @@ class StreamedFFTBackgroundInverse:
         })
         return digest, statistic(data)
 
-    def _verify_pack(self,q,data,receipt,*,freshly_written):
+    def _verify_pack(self,q,data,receipt,*,freshly_written,keep_pages=False):
         if (data.is_symlink() or receipt.is_symlink() or not data.is_file()
                 or not receipt.is_file() or data.resolve().parent!=self.root
                 or receipt.resolve().parent!=self.root):
@@ -429,7 +486,8 @@ class StreamedFFTBackgroundInverse:
                 raise ValueError(f"Fresh FFT q file identity changed: {q}")
         if observed_digest!=item["sha256"] or statistic(data)!=stat:
             raise ValueError(f"FFT q array bytes changed during qualification: {q}")
-        self._advise(data)
+        if not keep_pages:
+            self._advise(data)
         self.entries[q] = {"path":data,"stat":stat,"receipt":item}
         self.file_bytes += stat[1]
 
@@ -443,10 +501,20 @@ class StreamedFFTBackgroundInverse:
         return self.layout.unpack(arrays)
 
     def solve(self,rhs):
+        if self.resident:
+            # Exact same q arrays and two-level solve as the normal in-memory inverse.
+            # The parent still performs the original full physical residual correction.
+            started = monotonic()
+            solution = FFTBackgroundInverse.solve(self,rhs)
+            self.resident_solve_seconds += monotonic()-started
+            self.resident_solve_calls += 1
+            return solution
         return self._apply(rhs,correct_in_q=False,return_initial=False)
 
     def solve_qwise(self,rhs,*,return_initial=False):
         """Solve then correct against the same uncondensed P in each decoded q."""
+        if self.resident:
+            raise ValueError("The resident archive uses the original full physical correction")
         return self._apply(rhs,correct_in_q=True,return_initial=return_initial)
 
     def _apply(self,rhs,*,correct_in_q,return_initial):
@@ -537,7 +605,14 @@ class StreamedFFTBackgroundInverse:
                     (2*all_archive_upper/measured_rate if measured_rate else None),
                 "scope":"first actual packs, logical bytes and file-cache-dependent read plus decode",
             },
-            "payload_bytes_per_q":self.layout.payload_bytes,"max_live_factor_q":1,
+            "payload_bytes_per_q":self.layout.payload_bytes,
+            "storage_mode":"resident_reopened_archive" if self.resident else "streamed",
+            "max_live_factor_q":len(self.blocks) if self.resident else 1,
+            "resident_numeric_array_payload_bytes":len(self.blocks)*self.layout.payload_bytes if self.resident else 0,
+            "resident_open_decoded_logical_bytes":self.resident_open_logical_bytes,
+            "resident_open_read_decode_seconds":self.resident_open_decode_seconds,
+            "resident_solve_calls":self.resident_solve_calls,
+            "resident_solve_seconds":self.resident_solve_seconds,
             "sweeps":self.sweep_count,"sweeps_parent_seconds":self.sweep_seconds,
             "logical_pack_read_bytes":self.q_logical_read_bytes,"q_read_decode_seconds":self.q_read_seconds,
             "q_solve_seconds":self.q_solve_seconds,"qwise_sweeps":self.qwise_sweeps,

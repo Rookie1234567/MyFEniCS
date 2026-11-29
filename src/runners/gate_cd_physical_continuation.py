@@ -19,6 +19,45 @@ CONTINUATION_FIELDS = (
 
 
 STREAMED_FACTOR_DIRECTORY = "gate_cd_z10_layered_exact_cartesian_fft_v1"
+RESIDENT_ARCHIVE_FIELDS = (
+    "resident_archive_manifest_sha256","resident_archive_math_sha256",
+    "resident_archive_bytes","resident_archive_q_count",
+)
+
+
+def validate_resident_archive_identity(document):
+    fields = {key:document[key] for key in RESIDENT_ARCHIVE_FIELDS}
+    for key in RESIDENT_ARCHIVE_FIELDS[:2]:
+        value = fields[key]
+        if not isinstance(value,str) or len(value)!=64 or any(c not in "0123456789abcdef" for c in value):
+            raise ValueError(f"Malformed complete resident archive digest: {key}")
+    size, q_count = (fields["resident_archive_bytes"],fields["resident_archive_q_count"])
+    if type(q_count) is not int or q_count!=1280 or type(size) is not int or size<=0:
+        raise ValueError("Resident continuation requires all 1280 original FFT archive blocks")
+    return fields
+
+
+def resident_archive_fields(runs_root):
+    scope = runs_root.resolve(strict=True).parent
+    bank = scope/"factor_banks"/STREAMED_FACTOR_DIRECTORY
+    manifest = bank/"bank_complete.json"
+    if bank.resolve(strict=True)!=bank or manifest.resolve(strict=True)!=manifest:
+        raise ValueError("Resident bank manifest is outside the canonical scope")
+    info = json.loads(manifest.read_text())
+    q_count = info["q_count"]
+    if info.get("schema")!="cartesian_fft_exact_q_lu_v1" or q_count!=1280:
+        raise ValueError("Resident bank does not have the original 1280 exact blocks")
+    order = [list(divmod(i,128)) for i in range(q_count)]
+    if info["q_order"]!=order or [record["q"] for record in info["packs"]]!=order:
+        raise ValueError("Resident bank does not contain the complete original ordered q map")
+    if sum(record["bytes"] for record in info["packs"])!=info["pack_bytes"]:
+        raise ValueError("Resident archive file byte ledger does not close")
+    return validate_resident_archive_identity({
+        "resident_archive_manifest_sha256":file_sha(manifest),
+        "resident_archive_math_sha256":info["identity_sha256"],
+        "resident_archive_bytes":info["pack_bytes"],
+        "resident_archive_q_count":q_count,
+    })
 STREAMED_PREDECESSOR_FIELDS = (
     "streamed_predecessor_case_id", "streamed_predecessor_source_sha",
     "streamed_predecessor_input_sha256", "streamed_predecessor_supervision_sha256",
@@ -119,12 +158,12 @@ def streamed_predecessor_fields(runs_root,previous_case):
     },previous_case)
 
 
-def validate_continuation_identity(document, layered_case, selected_case):
+def validate_continuation_identity(document, layered_case, selected_case, *, extra_restart_cases=()):
     fields = {key:document[key] for key in CONTINUATION_FIELDS}
     kind = fields["initial_donor_kind"]
     upstream = fields["initial_donor_case_id"]
     step = fields["initial_donor_step"]
-    if (kind,upstream) == ("layered_restart",layered_case):
+    if kind=="layered_restart" and upstream in (layered_case,*extra_restart_cases):
         if type(step) is not int or not (step == 1 or step > 0 and step % 30 == 0):
             raise ValueError("The restart does not name a stored independent physical field")
     elif (kind,upstream) == ("selected_q_correction",selected_case):
@@ -212,11 +251,13 @@ def adopt_physical_field(runs_root,document,manifest):
                    "reader_seconds":monotonic()-begin,"official_initial_solution":False,**values}
 
 
-def verified_checkpoint_choices(runs_root,layered_case,selected_case):
+def verified_checkpoint_choices(runs_root,layered_case,selected_case,*,extra_restart_cases=()):
     """Find terminal choices only; the worker will independently recompute b-A x0."""
     root = runs_root.resolve(strict=True)
     choices = []
-    for case, kind in ((layered_case,"layered_restart"),(selected_case,"selected_q_correction")):
+    sources = [(layered_case,"layered_restart"),(selected_case,"selected_q_correction")]
+    sources.extend((case,"layered_restart") for case in extra_restart_cases)
+    for case, kind in sources:
         run = root/case
         supervised_path = run/"supervision.json"
         if not supervised_path.is_file():
@@ -258,7 +299,7 @@ def verified_checkpoint_choices(runs_root,layered_case,selected_case):
                 "initial_donor_receipt_sha256":file_sha(path),"initial_field_sha256":digest,
                 "initial_expected_independent_residual":relative,"max_outer_steps":300,
             }
-            validate_continuation_identity(row,layered_case,selected_case)
+            validate_continuation_identity(row,layered_case,selected_case,extra_restart_cases=extra_restart_cases)
             field = (run/filename).resolve(strict=True)
             if field.parent!=run.resolve() or file_sha(field)!=digest:
                 raise ValueError("Saved chosen field fell outside its expected content identity")
