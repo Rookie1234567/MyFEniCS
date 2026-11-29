@@ -22,6 +22,8 @@ from src.solvers.pstddm_model import make_cfg, stationary_grating_p2_spec, struc
 MODEL = "gate_cd_cartesian_shortwave_workstation"
 PROFILE = "workstation-gate-cd-shortwave"
 CASE = "gate_cd_z10_pose0_0p7135_p6_fft_nx10_ny128_nz32"
+REFINED_CASE = CASE + "_same_factor_refinement"
+CASE_IDS = (CASE, REFINED_CASE)
 CASE_SECONDS = 7200
 CAP_REQUEST_BYTES = 300_000_000_000
 NODE_CPUS = frozenset(range(24, 48))
@@ -64,7 +66,9 @@ def node1_free_bytes():
 
 
 def donor_plan(document):
-    if document != FIELDS:
+    expected = (dict(FIELDS, case_id=REFINED_CASE, background_refinement_steps=1)
+                if document.get("case_id") == REFINED_CASE else FIELDS)
+    if document != expected:
         raise ValueError("Shortwave trial differs from frozen geometry, mesh, modes or residual contract")
     raw = RECORD.read_bytes()
     donor = json.loads(raw)
@@ -229,6 +233,9 @@ def run_gate_cd_shortwave(input_path, *, dry_run=False):
         report=lambda message: print(message,flush=True),total_field=True,
         minimum_surface_order=(case["dtn_surface_quadrature_degree"]+2)//2,
         batch_layer_rhs=True, observe_solution=observe_solution,
+        background_refinement=case.get("background_refinement_steps") == 1,
+        observe_background_checks=(lambda record: atomic_json(output/"background_qualification.json", record))
+        if case.get("background_refinement_steps") == 1 else None,
     )
     began = monotonic()
     snapshot = json.loads((output/"saved_solution.json").read_text())

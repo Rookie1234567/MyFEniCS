@@ -1,0 +1,51 @@
+{
+  "run_dir": "/home/fenics/Projects/laptop_share/benchmarks/artifacts/pstddm_workstation/runs/gate_cd_z10_pose0_0p7135_p6_fft_nx10_ny128_nz32",
+  "input_sha256": "050d64c4a7ee65be85d4c17efa1d7860f1eede98d18b853dad5672b32c85df6d",
+  "source": "f1f6caf03c2f513c3b3e40350a4df5e4434e631c",
+  "status": "BACKGROUND_INVERSE_QUALIFICATION_FAILED",
+  "full_outer_iterations": 0,
+  "same_grid_direct": {
+    "estimated_staging_bytes": 550913441792,
+    "excess_before_other_owners_bytes": 250913443840,
+    "slots": 7644119040,
+    "status": "NOT_ADMITTED"
+  },
+  "wall_seconds": 581.558772964403,
+  "started_utc": "2026-11-29T09:21:48.489425+00:00",
+  "ended_utc": "2026-11-29T09:31:29.525920+00:00",
+  "peak_sampled_process_tree_rss_bytes": 109049704448,
+  "systemd_memory_peak_bytes": 109654388736,
+  "background_factors_complete": 1280,
+  "background_probe_true_residual": 2.515676208e-10,
+  "background_threshold": 1e-10,
+  "target_action_independent_defect": 2.055513738e-12,
+  "target_action_threshold": 1e-11,
+  "stage_admissions": [
+    {
+      "stage": "continuous_gate_cd_geometry_and_coefficient_maps",
+      "elapsed_s": 0.4859562339261174,
+      "future_bytes": 3137994752
+    },
+    {
+      "stage": "fft_background_setup",
+      "elapsed_s": 22.91972285322845,
+      "future_bytes": 252468264960
+    }
+  ],
+  "task_swap_peak_bytes": 0,
+  "final_task_swap_bytes": 0,
+  "returncode": 1,
+  "hashes": {
+    "run_manifest.json": "8dcf0d6832cf055d996a755f01b0599481202a0d3f126893ac95cd7d8e9e51b4",
+    "volume_geometry.json": "de1cd5c45005070581af077bd83da55c993c40c82bc7d588611a8bb0a8d3937f",
+    "resource_admission.json": "1f80444ebabbf3de1eb14540f532f16afc8b814ed0199a35b5b0d0b208615bc1",
+    "supervision.json": "e89af64fb3c8cf6c792873f0c999f8a48643285d2814c83977d467b9271ab348",
+    "stdout.log": "50374c708da0ebcf763742489f9b71c40940b774931ecbf5394845fb9732b2fa",
+    "stderr.log": "ed600f9269b128bfe870d06fc47eafc6fd009e4ede3cd3275856f0f92f66af03",
+    "resource_samples.json": "3c47eea19005288c249a3b690be321426ed1efd0a1494309efb8dd1c16a2197f",
+    "artifact_hashes.json": "6eb63eb6bcdfe496577da749f56fa9a196865c06cf29dae0ef911234d23657d1"
+  },
+  "new_reflection_orders": null,
+  "remaining_descendants": [],
+  "host_min_available_bytes": 2024540770304
+}

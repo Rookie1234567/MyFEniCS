@@ -1,0 +1,7 @@
+{
+  "production_xy_only_port_inventory": 272,
+  "production_xy_only_port_defect": 4.550581041306055e-14,
+  "production_xy_q81_vs_q85_rhs_defect": 3.613536586478596e-14,
+  "coarse_2x2x32_fixture_absorption_vs_volume_quadratic_form_relative_error": 1.2245024124742016e-12,
+  "method": "lightweight p6 fixtures; production transverse port geometry one dummy z interval; two real-volume cut fixture tests; no PDE"
+}

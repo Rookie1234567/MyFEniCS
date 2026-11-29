@@ -261,8 +261,8 @@ def _workstation_limits(profile, model, case_id=None):
                            'budget_ledger_p6.json'),
     }
     if profile == 'workstation-gate-cd-shortwave':
-        from src.runners.gate_cd_cartesian_shortwave import CASE, CASE_SECONDS, MODEL, task_cap
-        if model != MODEL or case_id != CASE:
+        from src.runners.gate_cd_cartesian_shortwave import CASE_IDS, CASE_SECONDS, MODEL, task_cap
+        if model != MODEL or case_id not in CASE_IDS:
             raise ValueError('shortwave gate_cd profile/model/case mismatch')
         return task_cap(), CASE_SECONDS, 'budget_ledger_gate_cd_shortwave.json'
     if profile == 'workstation-gate-cd':

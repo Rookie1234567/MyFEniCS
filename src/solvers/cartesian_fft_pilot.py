@@ -217,8 +217,41 @@ def modal_observables(space, dtn, field, *, total_field=False):
             "energy_defect": r+t+a_total-1., "modes": modes}
 
 
+def refine_background_once(initial, rhs, action, solve, *, residual=None):
+    """Fixed same-factor residual correction, used identically for all RHS."""
+    if residual is None:
+        residual = rhs - action(initial)
+    initial += solve(residual)
+    return initial
+
+
+def background_sector_ranking(space, residual, rhs):
+    """Parseval-consistent absolute and relative norms of the true background defect."""
+    residual_norms = np.linalg.norm(space.to_sectors(residual), axis=-1)
+    rhs_norms = np.linalg.norm(space.to_sectors(rhs), axis=-1)
+    total_rhs = float(np.linalg.norm(rhs_norms))
+    if (not np.isfinite(residual_norms).all() or not np.isfinite(rhs_norms).all()
+            or not np.isfinite(total_rhs) or total_rhs <= 0.):
+        return {"status": "NONFINITE_OR_ZERO_RHS_NORM"}
+    ranking = np.argsort(-residual_norms, axis=None)
+    return {
+        "status": "EVALUATED",
+        "sector_count": int(residual_norms.size),
+        "rhs_norm": total_rhs,
+        "residual_norm": float(np.linalg.norm(residual_norms)),
+        "top_by_absolute_residual": [
+            {"q": list(q), "residual_norm": float(residual_norms[q]), "rhs_norm": float(rhs_norms[q]),
+             "relative_to_total_rhs": float(residual_norms[q])/total_rhs}
+            for q in (tuple(map(int, np.unravel_index(row, residual_norms.shape))) for row in ranking[:16])
+        ],
+        "absolute_residual_norm_by_sector": residual_norms.tolist(),
+        "rhs_norm_by_sector": rhs_norms.tolist(),
+    }
+
+
 def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=False,
-                minimum_surface_order=0, batch_layer_rhs=False, observe_solution=None):
+                minimum_surface_order=0, batch_layer_rhs=False, observe_solution=None,
+                background_refinement=False, observe_background_checks=None):
     stages = {}
     start = monotonic()
     report("Building Fourier-DtN blocks and the incident load")
@@ -264,12 +297,77 @@ def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=Fals
     report("Checking the background inverse and independent original volume and ports")
     rng = np.random.default_rng(31801)
     probe = rng.normal(size=space.size) + 1j*rng.normal(size=space.size)
-    recovered = inverse.solve(probe)
-    applied = space.volume_apply(recovered, epsilon=space.background_epsilon)
-    applied += dtn.apply_explicit_modes(recovered)
-    background_error = relative_defect(applied, probe)
+    background_work = {
+        "initial_solve_seconds": 0., "initial_solve_calls": 0,
+        "correction_solve_seconds": 0., "correction_solve_calls": 0,
+        "true_action_seconds": 0., "true_action_calls": 0,
+    }
+
+    def background_action(vector):
+        began = monotonic()
+        applied = space.volume_apply(vector, epsilon=space.background_epsilon)
+        applied += dtn.apply_explicit_modes(vector)
+        background_work["true_action_calls"] += 1
+        background_work["true_action_seconds"] += monotonic()-began
+        return applied
+
+    def background_solve(vector, *, is_correction=False):
+        began = monotonic()
+        solution = inverse.solve(vector)
+        key = "correction_solve" if is_correction else "initial_solve"
+        background_work[key + "_calls"] += 1
+        background_work[key + "_seconds"] += monotonic()-began
+        return solution
+
+    def correction_solve(vector):
+        return background_solve(vector, is_correction=True)
+
+    def inverse_for_all_rhs(vector):
+        solution = background_solve(vector)
+        if background_refinement:
+            refine_background_once(solution, vector, background_action, correction_solve)
+        return solution
+
+    if background_refinement:
+        admit("fixed_background_refinement_workspace", 12*16*space.size, estimate_basis={
+            "includes": "probe, original/refined residual audit, rank FFT and correction workspace",
+        })
+    recovered = background_solve(probe)
+    applied = background_action(recovered)
+    initial_background_error = relative_defect(applied, probe)
+    background_receipt = {}
+
+    def record_background(label, error, residual):
+        if observe_background_checks is not None:
+            rank_started = monotonic()
+            ranking = background_sector_ranking(space, residual, probe)
+            background_receipt[label] = {
+                "true_residual_relative": error if np.isfinite(error) else None,
+                "ranking_seconds": monotonic()-rank_started,
+                "sector_ranking": ranking,
+                "background_work": dict(background_work),
+                "seconds_since_independent_check_start": monotonic()-start,
+            }
+            observe_background_checks(background_receipt)
+
+    background_error = initial_background_error
+    if background_refinement:
+        initial_residual = probe-applied
+        record_background("before_fixed_correction", initial_background_error, initial_residual)
+        report(f"Uncorrected FFT background true residual {initial_background_error:.9e}")
+        refine_background_once(recovered, probe, background_action, correction_solve,
+                               residual=initial_residual)
+        del initial_residual
+        applied = background_action(recovered)
+        background_error = relative_defect(applied, probe)
+        record_background("after_fixed_correction", background_error, probe-applied)
+
     original_action_error = relative_defect(action(recovered), independently_apply(recovered))
     stages["independent_checks"] = monotonic()-start
+    if observe_background_checks is not None:
+        background_receipt["independent_target_action_defect"] = (
+            original_action_error if np.isfinite(original_action_error) else None)
+        observe_background_checks(background_receipt)
     report(f"Background inverse true residual {background_error:.9e}")
     report(f"Target tensor vs independent quadrature action {original_action_error:.9e}")
     if (not np.isfinite([background_error, original_action_error]).all()
@@ -282,7 +380,7 @@ def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=Fals
 
     def right_operator(unknown):
         began = monotonic()
-        direction = inverse.solve(unknown)
+        direction = inverse_for_all_rhs(unknown)
         gmres_seconds["background_inverse"] += monotonic()-began
         calls["background_inverse"] += 1
         began = monotonic()
@@ -294,8 +392,9 @@ def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=Fals
     # AP^{-1} y = b. SciPy GMRES gets the original RHS and no left PC;
     # callback values are the Arnoldi residual estimates for this equation.
     start = monotonic()
-    admit("right_gmres", space.size * 16 * 40, estimate_basis={
-        "restart": 30, "krylov_plus_workspace_vectors": 40,
+    planned_vectors = 40 + (5 if background_refinement else 0)
+    admit("right_gmres", space.size * 16 * planned_vectors, estimate_basis={
+        "restart": 30, "krylov_plus_workspace_vectors": planned_vectors,
     })
     history = [1.]
 
@@ -310,7 +409,7 @@ def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=Fals
 
     start = monotonic()
     report("Reconstructing the field and evaluating the independent original residual")
-    scattered = inverse.solve(y)
+    scattered = inverse_for_all_rhs(y)
     independent = independently_apply(scattered)
     residual = independent - rhs
     true_rel = relative_defect(independent, rhs)
@@ -342,7 +441,11 @@ def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=Fals
         "group_factor_count": sum(block.group_factor_count for block in inverse.blocks.values()),
         "actions": calls, "gmres_child_seconds": gmres_seconds,
         "parent_stage_seconds": stages, "independent_action_defect": original_action_error,
-        "background_inverse_true_residual": background_error, "scipy_gmres_info": int(info),
+        "background_inverse_true_residual": background_error,
+        "uncorrected_background_inverse_true_residual": initial_background_error,
+        "fixed_background_refinement_steps": int(background_refinement),
+        "background_inverse_child_work": background_work,
+        "scipy_gmres_info": int(info),
         "outer_residual_history": history, "outer_iterations": len(history)-1,
         "full_residual_relative": true_rel, "numerical_gate_pass": numerical_pass,
         "power": observables,
