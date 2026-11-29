@@ -148,3 +148,7 @@ N=4 比 N=2 慢且占用更大：13.5 nm 多 8.6120474897325 s、峰 RSS 多 157
 | 解析背景散射场 | 7 | 9.9489e-11 | 584482816 B | 补计有损底部模式后能量差 −0.00229559 |
 
 [详细结果与准确断点](../response_v6.md)；[全部上方衍射级](records/fft13p5_reflection_orders.csv)。
+
+## Gate-CD 13.5 nm
+
+Both total-field methods passed on the same Gate-CD p6 mesh. The saved-field volume readout differs from the surface specular R by 0.00624. [Full comparison and readout limits](../response_v7.md)

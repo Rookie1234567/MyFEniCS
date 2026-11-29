@@ -75,3 +75,7 @@ ABI进口收据SHA256为`280dbdf428d1e85d2ddf792f2f76afbfec7a88e73e21d2d616d4f2c
 ## 横向 FFT 和两级凝聚
 
 工作站 complex128/int32 单线程环境验证横向 Bloch 分块、多个端口 alias、非零内部 RHS、两级反代、三维独立积分和拒绝非均匀横向网格。首场准备 18 项、双 RHS 对照准备 19 项、CSR 精确零与 saved-only 直接法准备用例共 20 项通过。正式求解的残差、功率和负结果单独见 [response_v6](../response_v6.md)。
+
+## Gate-CD 13.5 nm
+
+23 targeted checks passed in the native runtime. Both formal inputs were parsed against the physical donor. The relocated compiler repair passed a real complex 192-row MUMPS test (relative true residual 1.69e-16). Post-run readback checked all modes and both saved fields. The separate reciprocity diagnostic verified the s/p reference-plane normalization on a flat interface and a nonzero weak source. [Run evidence and diagnostic limitations](../response_v7.md)

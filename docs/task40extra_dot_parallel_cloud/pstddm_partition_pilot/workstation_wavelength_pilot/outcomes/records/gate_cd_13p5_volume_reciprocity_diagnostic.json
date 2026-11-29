@@ -1,0 +1,389 @@
+{
+  "status": "DIAGNOSTIC_SAVED_FIELDS_ONLY",
+  "quadrature_orders_used": [
+    15,
+    20
+  ],
+  "source": {
+    "gate_cd_13p5_p6_h10_fft": {
+      "source_sha": "77b983858efb3545456ff017decbfd003f437835",
+      "field_sha256": "0a27c51fe192df6bd999c1ac1e26373b14bcb994e3dc20bc34179d94b9115210",
+      "phase_plane_top_nm": 240.0,
+      "rows": [
+        {
+          "order_polarization": [
+            0,
+            -2,
+            "s"
+          ],
+          "beta_nm_inverse": 0.41173276405577486,
+          "surface_amplitude": [
+            2.09137362046501e-06,
+            0.00011274246665632376
+          ],
+          "volume_amplitude": [
+            2.0889940946090673e-06,
+            0.00011274237152456895
+          ],
+          "amplitude_absolute_difference": 2.3814267466948103e-09,
+          "higher_quadrature_absolute_difference": 4.78962492688793e-19,
+          "surface_reflectance": 7.161298749910164e-07,
+          "volume_reflectance": 7.16128106633205e-07,
+          "reflectance_absolute_difference": 1.7683578113583545e-12
+        },
+        {
+          "order_polarization": [
+            0,
+            -2,
+            "p"
+          ],
+          "beta_nm_inverse": 0.41173276405577486,
+          "surface_amplitude": [
+            -2.8571830354720675e-06,
+            8.11314417717435e-06
+          ],
+          "volume_amplitude": [
+            -2.8573456076872996e-06,
+            8.113072360683966e-06
+          ],
+          "amplitude_absolute_difference": 1.7772825733818616e-10,
+          "higher_quadrature_absolute_difference": 7.774728970010165e-20,
+          "surface_reflectance": 4.166970255324608e-09,
+          "volume_reflectance": 4.1669569475348145e-09,
+          "reflectance_absolute_difference": 1.3307789793353704e-14
+        },
+        {
+          "order_polarization": [
+            0,
+            0,
+            "s"
+          ],
+          "beta_nm_inverse": 0.0073105174332456875,
+          "surface_amplitude": [
+            -0.2876243760425625,
+            0.9027145458886859
+          ],
+          "volume_amplitude": [
+            -0.2852489563149761,
+            0.9000082257738207
+          ],
+          "amplitude_absolute_difference": 0.0036009425774831687,
+          "higher_quadrature_absolute_difference": 2.220446049250313e-16,
+          "surface_reflectance": 0.897621333052687,
+          "volume_reflectance": 0.8913817735391222,
+          "reflectance_absolute_difference": 0.00623955951356484
+        },
+        {
+          "order_polarization": [
+            0,
+            0,
+            "p"
+          ],
+          "beta_nm_inverse": 0.0073105174332456875,
+          "surface_amplitude": [
+            2.5790923122237097e-05,
+            -0.0007916646432122691
+          ],
+          "volume_amplitude": [
+            5.570008802914391e-05,
+            -0.0007761540684988199
+          ],
+          "amplitude_absolute_difference": 3.369178050163029e-05,
+          "higher_quadrature_absolute_difference": 3.4169573657776843e-18,
+          "surface_reflectance": 6.273980790277647e-07,
+          "volume_reflectance": 6.055176378535883e-07,
+          "reflectance_absolute_difference": 2.1880441174176308e-08
+        },
+        {
+          "order_polarization": [
+            1,
+            -2,
+            "s"
+          ],
+          "beta_nm_inverse": 0.3761741526400957,
+          "surface_amplitude": [
+            5.4660100124222466e-05,
+            -8.833041313329349e-05
+          ],
+          "volume_amplitude": [
+            5.466031385611905e-05,
+            -8.83297021054247e-05
+          ],
+          "amplitude_absolute_difference": 7.424567016365667e-10,
+          "higher_quadrature_absolute_difference": 8.49063392710009e-20,
+          "surface_reflectance": 5.55215795827287e-07,
+          "volume_reflectance": 5.552105346499793e-07,
+          "reflectance_absolute_difference": 5.261177307755013e-12
+        },
+        {
+          "order_polarization": [
+            1,
+            -2,
+            "p"
+          ],
+          "beta_nm_inverse": 0.3761741526400957,
+          "surface_amplitude": [
+            2.9237719533619818e-05,
+            -4.386782129241371e-05
+          ],
+          "volume_amplitude": [
+            2.9237820144078557e-05,
+            -4.386745391520605e-05
+          ],
+          "amplitude_absolute_difference": 3.809048137160492e-10,
+          "higher_quadrature_absolute_difference": 1.4185715736479362e-19,
+          "surface_reflectance": 1.4300964267588836e-07,
+          "volume_reflectance": 1.4300828686269812e-07,
+          "reflectance_absolute_difference": 1.355813190251121e-12
+        },
+        {
+          "order_polarization": [
+            1,
+            -1,
+            "s"
+          ],
+          "beta_nm_inverse": 0.2693754767797242,
+          "surface_amplitude": [
+            -3.59730434452987e-05,
+            -0.0001108240997343163
+          ],
+          "volume_amplitude": [
+            -3.5972368144537086e-05,
+            -0.00011082421927176217
+          ],
+          "amplitude_absolute_difference": 6.857990373284025e-10,
+          "higher_quadrature_absolute_difference": 4.733694229938162e-19,
+          "surface_reflectance": 5.002453702464841e-07,
+          "volume_reflectance": 5.002445562994126e-07,
+          "reflectance_absolute_difference": 8.139470715254079e-13
+        },
+        {
+          "order_polarization": [
+            1,
+            -1,
+            "p"
+          ],
+          "beta_nm_inverse": 0.2693754767797242,
+          "surface_amplitude": [
+            -7.035966820219256e-06,
+            -2.2977036150980904e-05
+          ],
+          "volume_amplitude": [
+            -7.03582503706211e-06,
+            -2.2977048483289995e-05
+          ],
+          "amplitude_absolute_difference": 1.4231847911526153e-10,
+          "higher_quadrature_absolute_difference": 7.61387923135979e-20,
+          "surface_reflectance": 2.1277646395274142e-08,
+          "volume_reflectance": 2.127759376122227e-08,
+          "reflectance_absolute_difference": 5.263405187159354e-14
+        }
+      ]
+    },
+    "gate_cd_13p5_p6_h10_direct_retry1": {
+      "source_sha": "ccdb412287c4c8d91ba4e877e5ec54cd79363713",
+      "field_sha256": "8772bd94c52c500ae4988e29cee3079289d730ad5bd279d58eb943f6da1783cd",
+      "phase_plane_top_nm": 240.0,
+      "rows": [
+        {
+          "order_polarization": [
+            0,
+            -2,
+            "s"
+          ],
+          "beta_nm_inverse": 0.41173276405577486,
+          "surface_amplitude": [
+            2.0913736768548682e-06,
+            0.00011274246721737353
+          ],
+          "volume_amplitude": [
+            2.0889947140755167e-06,
+            0.00011274237183303607
+          ],
+          "amplitude_absolute_difference": 2.3808742254416557e-09,
+          "higher_quadrature_absolute_difference": 9.926651559327745e-20,
+          "surface_reflectance": 7.161298821293227e-07,
+          "volume_reflectance": 7.161281106963285e-07,
+          "reflectance_absolute_difference": 1.771432994105756e-12
+        },
+        {
+          "order_polarization": [
+            0,
+            -2,
+            "p"
+          ],
+          "beta_nm_inverse": 0.41173276405577486,
+          "surface_amplitude": [
+            -2.8571817306883336e-06,
+            8.11314241504281e-06
+          ],
+          "volume_amplitude": [
+            -2.857345090537799e-06,
+            8.113071225158526e-06
+          ],
+          "amplitude_absolute_difference": 1.7819775543418433e-10,
+          "higher_quadrature_absolute_difference": 5.450708021600279e-20,
+          "surface_reflectance": 4.166968225030918e-09,
+          "volume_reflectance": 4.1669557433694014e-09,
+          "reflectance_absolute_difference": 1.2481661516307546e-14
+        },
+        {
+          "order_polarization": [
+            0,
+            0,
+            "s"
+          ],
+          "beta_nm_inverse": 0.0073105174332456875,
+          "surface_amplitude": [
+            -0.28762437625294424,
+            0.9027145458507491
+          ],
+          "volume_amplitude": [
+            -0.285248956113823,
+            0.9000082262037532
+          ],
+          "amplitude_absolute_difference": 0.0036009424973274034,
+          "higher_quadrature_absolute_difference": 1.1102230246251565e-16,
+          "surface_reflectance": 0.8976213331052163,
+          "volume_reflectance": 0.8913817741982504,
+          "reflectance_absolute_difference": 0.006239558906965958
+        },
+        {
+          "order_polarization": [
+            0,
+            0,
+            "p"
+          ],
+          "beta_nm_inverse": 0.0073105174332456875,
+          "surface_amplitude": [
+            2.5791077745440227e-05,
+            -0.0007916645703586571
+          ],
+          "volume_amplitude": [
+            5.570897490534184e-05,
+            -0.0007761525679208024
+          ],
+          "amplitude_absolute_difference": 3.370018976359716e-05,
+          "higher_quadrature_absolute_difference": 1.729009828972354e-18,
+          "surface_reflectance": 6.273979716522867e-07,
+          "volume_reflectance": 6.055162985749229e-07,
+          "reflectance_absolute_difference": 2.1881673077363746e-08
+        },
+        {
+          "order_polarization": [
+            1,
+            -2,
+            "s"
+          ],
+          "beta_nm_inverse": 0.3761741526400957,
+          "surface_amplitude": [
+            5.466010013700647e-05,
+            -8.833041267453612e-05
+          ],
+          "volume_amplitude": [
+            5.4660314141796576e-05,
+            -8.832970215159384e-05
+          ],
+          "amplitude_absolute_difference": 7.420518187399398e-10,
+          "higher_quadrature_absolute_difference": 4.195267910238751e-19,
+          "surface_reflectance": 5.552157917289304e-07,
+          "volume_reflectance": 5.552105366766817e-07,
+          "reflectance_absolute_difference": 5.255052248695846e-12
+        },
+        {
+          "order_polarization": [
+            1,
+            -2,
+            "p"
+          ],
+          "beta_nm_inverse": 0.3761741526400957,
+          "surface_amplitude": [
+            2.923771868696866e-05,
+            -4.386782253964217e-05
+          ],
+          "volume_amplitude": [
+            2.9237819077810966e-05,
+            -4.3867454601652416e-05
+          ],
+          "amplitude_absolute_difference": 3.813878413423332e-10,
+          "higher_quadrature_absolute_difference": 4.727506312396541e-19,
+          "surface_reflectance": 1.4300964575906798e-07,
+          "volume_reflectance": 1.4300828675333388e-07,
+          "reflectance_absolute_difference": 1.35900573410168e-12
+        },
+        {
+          "order_polarization": [
+            1,
+            -1,
+            "s"
+          ],
+          "beta_nm_inverse": 0.2693754767797242,
+          "surface_amplitude": [
+            -3.597304338171154e-05,
+            -0.00011082409808090392
+          ],
+          "volume_amplitude": [
+            -3.597236681436295e-05,
+            -0.00011082421865798792
+          ],
+          "amplitude_absolute_difference": 6.872279173380942e-10,
+          "higher_quadrature_absolute_difference": 4.195267910238751e-19,
+          "surface_reflectance": 5.002453565741324e-07,
+          "volume_reflectance": 5.002445477602938e-07,
+          "reflectance_absolute_difference": 8.088138386393011e-13
+        },
+        {
+          "order_polarization": [
+            1,
+            -1,
+            "p"
+          ],
+          "beta_nm_inverse": 0.2693754767797242,
+          "surface_amplitude": [
+            -7.035969692892511e-06,
+            -2.2977034636338865e-05
+          ],
+          "volume_amplitude": [
+            -7.035825972922808e-06,
+            -2.297704682917414e-05
+          ],
+          "amplitude_absolute_difference": 1.4423624691275343e-10,
+          "higher_quadrature_absolute_difference": 1.063894961989783e-19,
+          "surface_reflectance": 2.1277645320063343e-08,
+          "volume_reflectance": 2.1277591445557018e-08,
+          "reflectance_absolute_difference": 5.387450632610399e-14
+        }
+      ]
+    }
+  },
+  "analytic_normalization_controls": {
+    "s": {
+      "flat_fresnel_amplitude_abs_error": 8.430491897147213e-14,
+      "weak_nonzero_sheet_amplitude": [
+        -1.0487560647034334e-06,
+        -1.1180904214772006e-06
+      ],
+      "weak_sheet_amplitude_relative_error": 2.7627077558038327e-16,
+      "tangential_power_abs_error": 0.0,
+      "sheet_order": [
+        0,
+        -2
+      ],
+      "sheet_z_nm": 37.125
+    },
+    "p": {
+      "flat_fresnel_amplitude_abs_error": 2.2641833626017709e-13,
+      "weak_nonzero_sheet_amplitude": [
+        -9.275321907709608e-07,
+        -9.898124619088353e-07
+      ],
+      "weak_sheet_amplitude_relative_error": 3.902708705432963e-16,
+      "tangential_power_abs_error": 2.220446049250313e-16,
+      "sheet_order": [
+        0,
+        -2
+      ],
+      "sheet_z_nm": 37.125
+    }
+  }
+}

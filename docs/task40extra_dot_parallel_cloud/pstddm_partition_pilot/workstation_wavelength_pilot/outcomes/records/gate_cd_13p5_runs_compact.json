@@ -1,0 +1,160 @@
+{
+  "gate_cd_13p5_p6_h10_direct": {
+    "source_sha": "77b983858efb3545456ff017decbfd003f437835",
+    "input_sha256": "6e959bcd2597fd5e9693fb6eab749fa284d4bd3187cba330acbe500b2987c5c7",
+    "started_utc": "2026-11-29T08:14:20.190280+00:00",
+    "ended_utc": "2026-11-29T08:16:17.360639+00:00",
+    "wall_seconds": 118.16189222130924,
+    "status": "FAILED",
+    "stop_reason": "child_returncode_1",
+    "remaining_descendants": [],
+    "peak_sampled_process_tree_rss_bytes": 12675461120,
+    "final_cgroup_swap_current_bytes": 0,
+    "observed_max_task_swap_bytes": 0,
+    "peak_sampled_cgroup_current_bytes": 12512165888,
+    "artifacts": "/home/fenics/Projects/laptop_share/benchmarks/artifacts/pstddm_workstation/runs/gate_cd_13p5_p6_h10_direct",
+    "files": {
+      "run_manifest.json": {
+        "sha256": "5d86a89a0de8d3a310baf8638defe9f61a891cd676a65a457d2d6e3a6e40da07",
+        "bytes": 7263
+      },
+      "supervision.json": {
+        "sha256": "9a741649590587fd275593ecaa6fac40267fdd857b9913abd119d8fd319264b7",
+        "bytes": 2563
+      }
+    }
+  },
+  "gate_cd_13p5_p6_h10_direct_retry1": {
+    "source_sha": "ccdb412287c4c8d91ba4e877e5ec54cd79363713",
+    "input_sha256": "c4f8360516fe63397eeb9055572230ccaf138da7b11d4afc5dc343af4e850de6",
+    "started_utc": "2026-11-29T08:19:35.271195+00:00",
+    "ended_utc": "2026-11-29T08:35:15.113502+00:00",
+    "wall_seconds": 940.8619166677818,
+    "status": "COMPLETED_PROCESS_REVIEW_PENDING",
+    "stop_reason": null,
+    "remaining_descendants": [],
+    "peak_sampled_process_tree_rss_bytes": 34024099840,
+    "final_cgroup_swap_current_bytes": 0,
+    "observed_max_task_swap_bytes": 0,
+    "peak_sampled_cgroup_current_bytes": 34084642816,
+    "artifacts": "/home/fenics/Projects/laptop_share/benchmarks/artifacts/pstddm_workstation/runs/gate_cd_13p5_p6_h10_direct_retry1",
+    "files": {
+      "gate_cd_vectors.npz": {
+        "sha256": "8772bd94c52c500ae4988e29cee3079289d730ad5bd279d58eb943f6da1783cd",
+        "bytes": 32746356
+      },
+      "gate_cd_modes.json": {
+        "sha256": "f1bfa04fda9dc69df182dd7aaa77bebabbbe89170f5922497e92535acda7d614",
+        "bytes": 237842
+      },
+      "run_manifest.json": {
+        "sha256": "8bcc947c121ebc3b2f13bf161b2caab631f34876659b1538400f082fa025c699",
+        "bytes": 7269
+      },
+      "run_summary.json": {
+        "sha256": "3b538ce99deb8162d0c0b4e8faa007b46556a9eb85604f2d8d0cd3783211c14c",
+        "bytes": 17985
+      },
+      "supervision.json": {
+        "sha256": "45f12044ba5caf07b205fd71393431fd77127e825d054b336f234f559e3b097a",
+        "bytes": 2588
+      }
+    },
+    "solve": {
+      "full_residual_relative": 7.754614956140508e-12,
+      "full_residual_tolerance": 1e-10,
+      "parent_stage_seconds": {
+        "independent_direct_assembly": 91.3601188864559,
+        "mumps_destroy": 1.583061644807458,
+        "mumps_factor_and_probe": 824.0143234869465,
+        "mumps_total_solve": 9.198531304486096,
+        "total_full_residual": 1.9785454524680972,
+        "total_power": 1.060143523849547
+      },
+      "condensed_residual_relative": 7.701758262352694e-12,
+      "independent_port_coefficient_defect": 2.539134343473871e-14,
+      "augmented_condensed_rows": 210448,
+      "matrix_stored_nnz": 176710003,
+      "official_result": true
+    },
+    "power": {
+      "A_volume_by_material": {
+        "Air": 0.0,
+        "Si": 0.0017093971854086662,
+        "SiGe": 0.0014070940670551976,
+        "SiN": 0.04031507095584999,
+        "SiO2": 0.058939182670615944
+      },
+      "A_volume_total": 0.1023707448789298,
+      "R_total": 0.8976266672790582,
+      "T_total": 2.587841915606868e-06,
+      "energy_defect": -9.636735853746359e-14
+    }
+  },
+  "gate_cd_13p5_p6_h10_fft": {
+    "source_sha": "77b983858efb3545456ff017decbfd003f437835",
+    "input_sha256": "e3dcf45b7d63a49a68b78eaf2129a2d0c03afd700cf76dc1c278835e0d25b605",
+    "started_utc": "2026-11-29T08:03:08.920562+00:00",
+    "ended_utc": "2026-11-29T08:13:57.626548+00:00",
+    "wall_seconds": 651.5028922855854,
+    "status": "COMPLETED_PROCESS_REVIEW_PENDING",
+    "stop_reason": null,
+    "remaining_descendants": [],
+    "peak_sampled_process_tree_rss_bytes": 3488309248,
+    "final_cgroup_swap_current_bytes": 0,
+    "observed_max_task_swap_bytes": 0,
+    "peak_sampled_cgroup_current_bytes": 3494305792,
+    "artifacts": "/home/fenics/Projects/laptop_share/benchmarks/artifacts/pstddm_workstation/runs/gate_cd_13p5_p6_h10_fft",
+    "files": {
+      "gate_cd_vectors.npz": {
+        "sha256": "0a27c51fe192df6bd999c1ac1e26373b14bcb994e3dc20bc34179d94b9115210",
+        "bytes": 32746356
+      },
+      "gate_cd_modes.json": {
+        "sha256": "ce276b6ad5bc059a06e247b450dbdae4fc76b7fc3b62f35d55a3c9cfa37e5f82",
+        "bytes": 237833
+      },
+      "run_manifest.json": {
+        "sha256": "cf006c47ba3eddfc2384c8acb65fa216eddbf3b9e78705c232877216f3627945",
+        "bytes": 7248
+      },
+      "run_summary.json": {
+        "sha256": "690ee1a2c47fab4f456c1accfa05b28735e96f98760c2e66bdab4ddd26e43015",
+        "bytes": 16219
+      },
+      "supervision.json": {
+        "sha256": "26b470e814e3731c6ff1b8ebb5a5d76f57b142866e27723e3be0b15c21c63b68",
+        "bytes": 2567
+      }
+    },
+    "solve": {
+      "outer_iterations": 38,
+      "full_residual_relative": 2.317225974678316e-09,
+      "full_residual_tolerance": 1e-08,
+      "parent_stage_seconds": {
+        "background_setup": 68.98723531048745,
+        "gmres": 557.2600532872602,
+        "independent_checks": 6.115921717137098,
+        "original_residual": 3.7726633371785283,
+        "port_and_rhs": 0.40602045599371195,
+        "power": 1.0191301489248872
+      },
+      "background_inverse_true_residual": 6.554325439932107e-14,
+      "independent_action_defect": 2.0524396139654767e-14,
+      "official_result": true
+    },
+    "power": {
+      "A_volume_by_material": {
+        "Air": 0.0,
+        "Si": 0.0017093971798655895,
+        "SiGe": 0.0014070940628285705,
+        "SiN": 0.04031507090285815,
+        "SiO2": 0.058939182605820914
+      },
+      "A_volume_total": 0.10237074475137323,
+      "R_total": 0.897626667226643,
+      "T_total": 2.5878418727874762e-06,
+      "energy_defect": -1.801110371957293e-10
+    }
+  }
+}
