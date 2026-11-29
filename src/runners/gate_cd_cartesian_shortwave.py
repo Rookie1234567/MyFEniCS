@@ -336,9 +336,14 @@ def run_gate_cd_shortwave(input_path, *, dry_run=False):
         case_seconds = CASE_SECONDS
     if handoff["tree_limit_bytes"] != task_cap() or handoff["case_seconds"] != case_seconds:
         raise RuntimeError("Shortwave supervisor cap or time budget mismatch")
+    from benchmarks.pstddm_partition_pilot.supervise import _workstation_host_reserve
+    host_floor = _workstation_host_reserve(PROFILE, case["case_id"])
+    if handoff["host_reserve_bytes"] != host_floor:
+        raise RuntimeError("Shortwave worker and supervisor host reserves differ")
+    manifest["host_reserve_bytes"] = host_floor
     runtime = qualified_native_runtime_receipt(scope)
     resource_admit = _admission_callback(output,scope,runtime["preparation_cgroup"]["path"],started,
-                                         task_cap=task_cap(),case_seconds=case_seconds)
+                                         task_cap=task_cap(),case_seconds=case_seconds,host_reserve_bytes=host_floor)
     manifest.update(source_sha=handoff["source_sha"], numa_placement=placement, case_seconds=case_seconds)
     if case["case_id"] == STREAMED_QREFINE_CASE:
         from src.runners.gate_cd_physical_continuation import (

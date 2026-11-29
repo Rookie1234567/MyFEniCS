@@ -771,7 +771,7 @@ def qualified_mumps_compiler_command():
     return (str(compiler), '--sysroot='+str(sysroot), '-pthread')
 
 
-def _admission_callback(output: Path, scope_root: Path, preparation_cgroup: str, started: float, *, task_cap: int = TASK_CAP_BYTES, case_seconds: int = CASE_SECONDS):
+def _admission_callback(output: Path, scope_root: Path, preparation_cgroup: str, started: float, *, task_cap: int = TASK_CAP_BYTES, case_seconds: int = CASE_SECONDS, host_reserve_bytes: int = HOST_RESERVE_BYTES):
     from src.common.strict_json import atomic_json
     from src.runners.pstddm_workstation_case import validate_workstation_cgroup
     from benchmarks.pstddm_partition_pilot.supervise import _workstation_cgroup
@@ -795,7 +795,7 @@ def _admission_callback(output: Path, scope_root: Path, preparation_cgroup: str,
             "future_bytes": int(future_bytes),
             "margin_bytes": STAGING_RESERVE_BYTES,
             "system": {"available": int(available)},
-            "available_floor_bytes": HOST_RESERVE_BYTES,
+            "available_floor_bytes": host_reserve_bytes,
             "mumps_task_limit_bytes": task_cap,
             "future_co_resident_reserve_bytes": 4 << 30,
             "disk_free_bytes": int(disk_free),
@@ -810,8 +810,8 @@ def _admission_callback(output: Path, scope_root: Path, preparation_cgroup: str,
             reserve_bytes=STAGING_RESERVE_BYTES, future_bytes=int(future_bytes),
             tree_limit_bytes=task_cap,
         )
-        if available - int(future_bytes) - STAGING_RESERVE_BYTES < HOST_RESERVE_BYTES:
-            raise MemoryError("future allocation would cross the 380 GiB host reserve")
+        if available - int(future_bytes) - STAGING_RESERVE_BYTES < host_reserve_bytes:
+            raise MemoryError(f"future allocation would cross the {host_reserve_bytes} B host reserve")
         if disk_free < DISK_RESERVE_BYTES:
             raise OSError("p6 direct case would cross the 380 GB disk reserve")
         return observation

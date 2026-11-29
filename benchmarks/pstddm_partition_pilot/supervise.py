@@ -322,8 +322,12 @@ def _workstation_file_hash(path):
     return digest.hexdigest()
 
 
-def _workstation_host_reserve(profile):
-    """Return the profile's host-available floor; p6 shares its runner constant."""
+def _workstation_host_reserve(profile, case_id=None):
+    """Select the host floor for the authorized case and profile."""
+    if profile == 'workstation-gate-cd-shortwave':
+        from src.runners.gate_cd_shortwave_window import RESIDENT_ARCHIVE_CASE, RESIDENT_HOST_RESERVE_BYTES
+        if case_id == RESIDENT_ARCHIVE_CASE:
+            return RESIDENT_HOST_RESERVE_BYTES
     if profile in ('workstation-p6', 'workstation-gate-cd', 'workstation-gate-cd-shortwave'):
         from src.runners.pstddm_p6_convergence import HOST_RESERVE_BYTES
         return HOST_RESERVE_BYTES
@@ -449,7 +453,7 @@ def _workstation_profile_main(argv=None):
     with input_path.open('rb') as stream:document=tomllib.load(stream)
     tree_limit,case_seconds,ledger_name=_workstation_limits(args.profile,document.get('model'),document.get('case_id'))
     disk_floor=_workstation_disk_floor(args.profile)
-    host_reserve=_workstation_host_reserve(args.profile)
+    host_reserve=_workstation_host_reserve(args.profile, document.get("case_id"))
     case_id=str(document.get('case_id',''))
     if not case_id or any(c not in 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-' for c in case_id):
         raise ValueError('unsafe or missing case_id')
@@ -571,7 +575,7 @@ def _workstation_profile_main(argv=None):
                     validate_workstation_cgroup(str(cgroup_path),facts,
                                                 str(runtime['preparation_cgroup']['path']),
                                                 tree_limit_bytes=tree_limit)
-                    if mem['MemAvailable']<host_reserve:raise RuntimeError(f'host MemAvailable crossed {host_reserve//G} GiB reserve')
+                    if mem['MemAvailable']<host_reserve:raise RuntimeError((f'host MemAvailable crossed {host_reserve//G} GiB reserve' if host_reserve%G==0 else f'host MemAvailable crossed {host_reserve} B reserve'))
                     if free<disk_floor:raise RuntimeError('task disk free space crossed profile floor')
                     if (elapsed>=case_seconds or previous+elapsed>=cumulative_seconds
                             or (window_deadline is not None and time.time()>=window_deadline)):raise RuntimeError('case/shared wall budget reached')
