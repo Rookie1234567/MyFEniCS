@@ -1,0 +1,53 @@
+{
+  "scope": "intermediate top DtN reflection from a saved independently evaluated original-A checkpoint",
+  "official_field": false,
+  "source_sha": "44b9a7a1ef7c70de9b9cde98d849f80aaf6032c9",
+  "input_sha256": "9a34f22f3b48514d8dfc11c234d38d289ff627056e96fa83a1202c511f1e5ed6",
+  "step": 30,
+  "true_original_residual": 8.279579725994941e-07,
+  "preview_threshold_1e_7_met": false,
+  "checkpoint_receipt_sha256": "8eddd1ed62a231862b6786a85691d9a9e63a1e3a450ea2a225660500f32dbb2a",
+  "field_sha256": "62e878ce0af27eca3cb30956f3f8249872159d96ce125b727bd0c6091a94f98a",
+  "dependencies_sha256": {
+    "src/runners/gate_cd_cartesian_shortwave.py": "79794603a5c0e9c4b12f6e72a9c12ae2b0aa3d4ae41a023c7281f15ceb2ca38d",
+    "src/solvers/cartesian_fft_background.py": "9444057ae341283786fa225a8378819e7ca37c1d370a7a499991fe820fe4e3a7",
+    "src/solvers/cartesian_fft_pilot.py": "4b30ee9bfcfba9a7a4a60b251168c9b82ebaed390f022ebb47f2178220ea5258",
+    "src/solvers/cartesian_nedelec.py": "a856ead30738d8b6c0e0911fdcf4526e48a87674fb1b4008f07f382d2bc4f540",
+    "src/common/analytic_fields_3d.py": "6c8d76385a057f8b11b2a25c9de1fc354ecfcfd179603b97017df8a885eacd49",
+    "src/common/modes_3d.py": "5731dc67d292b2eef854f6afdfa2a951fd5a109150cfa17f35f45c7c41cda2dd"
+  },
+  "neighbor_sha256": {
+    "result.json": "e4b84dbb66a3158ec59f4d93bfc44cc89a085a7ab88ef3b6e3d618038804ce70",
+    "R_by_order.csv": "b63868ea0ad3da2bf7959cd1ffb3e67f580e1163f40dee9176377bf89f0bc3ab"
+  },
+  "R_total": 0.5051589843129405,
+  "neighbor_R_total": 0.5035749544526023,
+  "signed_R_total_minus_neighbor": 0.001584029860338232,
+  "mode_count": 136,
+  "order_count": 68,
+  "zero_order": {
+    "m": 0,
+    "n": 0,
+    "R_s": 0.4731684084894504,
+    "R_p": 1.2837781472700868e-25,
+    "R": 0.4731684084894504,
+    "neighbor_R_s": 0.4684640008959825,
+    "neighbor_R_p": 1.600067486992157e-20,
+    "neighbor_R": 0.4684640008959825,
+    "signed_R_minus_neighbor": 0.0047044075934679075
+  },
+  "largest_absolute_signed_order_difference": {
+    "m": 0,
+    "n": 0,
+    "R_s": 0.4731684084894504,
+    "R_p": 1.2837781472700868e-25,
+    "R": 0.4731684084894504,
+    "neighbor_R_s": 0.4684640008959825,
+    "neighbor_R_p": 1.600067486992157e-20,
+    "neighbor_R": 0.4684640008959825,
+    "signed_R_minus_neighbor": 0.0047044075934679075
+  },
+  "reflections": "gate_cd_resident_reflection_preview_030.csv",
+  "csv_sha256": "ef881bdf32cfa6e7b3c9bb2cf002ba1de439c5f0487bf32b692ba1f3ea564f39",
+  "wall_seconds": 1.1327779246494174
+}

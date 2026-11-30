@@ -1,0 +1,16 @@
+{
+  "unit": "pstddm-gate-cd-07135-p6-node1-20261130-resident-archive.service",
+  "observed_utc": "2026-11-30T03:27:19.681291+00:00",
+  "systemd": {
+    "MainPID": "411025",
+    "ExecMainStartTimestamp": "Mon 2026-11-30 07:13:38 CST",
+    "ControlGroup": "/user.slice/user-1000.slice/user@1000.service/app.slice/pstddm-gate-cd-07135-p6-node1-20261130-resident-archive.service",
+    "MemoryPeak": "253365829632",
+    "ActiveState": "active",
+    "InvocationID": "f365d661180d4ea1b03208745e0ad6e4"
+  },
+  "supervisor_identity_sha256": "ebd5faca3de5890bea7c36e02ad3329fbdf4146edc8c796ca93db5283c4b6711",
+  "source_sha": "44b9a7a1ef7c70de9b9cde98d849f80aaf6032c9",
+  "input_sha256": "9a34f22f3b48514d8dfc11c234d38d289ff627056e96fa83a1202c511f1e5ed6",
+  "stage": "verified_live_invocation_may_be_garbage_collected_on_clean_exit"
+}
