@@ -1,0 +1,19 @@
+{
+  "stage": "setup_complete",
+  "setup_parent_seconds": 2193.7030668659136,
+  "resident_open_read_decode_seconds": 935.8830472528934,
+  "pack_content_hash_seconds": 1231.2461122786626,
+  "resident_open_decoded_logical_bytes": 230391188480,
+  "resident_numeric_array_payload_bytes": 230350233600,
+  "max_live_factor_q": 1280,
+  "ready_q": 1280,
+  "verified_reopened_q": 1280,
+  "built_q": 0,
+  "bank_complete_manifest_sha256": "a017593ec9d64dcb2358a7f69e4c2a3cf1cb6232c8e60a212daf0f2ec0f3967f",
+  "identity_sha256": "1a5ad392312b767626a114d1e15c599001148d9c5ad4b4cb60e80b5db51edce2",
+  "source_sha": "44b9a7a1ef7c70de9b9cde98d849f80aaf6032c9",
+  "case_id": "gate_cd_z10_pose0_0p7135_p6_layered_resident_archive_continuation",
+  "input_sha256": "9a34f22f3b48514d8dfc11c234d38d289ff627056e96fa83a1202c511f1e5ed6",
+  "invocation_id": "f365d661180d4ea1b03208745e0ad6e4",
+  "observed_utc": "2026-11-29T23:53:13.991966+00:00"
+}

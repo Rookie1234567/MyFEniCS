@@ -1,0 +1,32 @@
+{
+  "worker_pid": 411137,
+  "invocation": "f365d661180d4ea1b03208745e0ad6e4",
+  "scope": "active startup qualification interval, exclusive worker schedstat and whole-task CPU stat",
+  "start": {
+    "at": 5921873.680460896,
+    "utc": "2026-11-30T00:01:20.291855+00:00",
+    "cpu_seconds": 2353.915882596,
+    "runnable_wait_seconds": 488.865446628,
+    "cpu_stat": "usage_usec 2849438889\nuser_usec 1397433517\nsystem_usec 1452005372\nnice_usec 1398820000\ncore_sched.force_idle_usec 0\nnr_periods 28614\nnr_throttled 13645\nthrottled_usec 932763135\nnr_bursts 0\nburst_usec 0\n",
+    "rss_status": [
+      "VmRSS:\t230524188 kB",
+      "VmSwap:\t       0 kB",
+      "Cpus_allowed_list:\t24-47"
+    ]
+  },
+  "end": {
+    "at": 5921913.68113814,
+    "utc": "2026-11-30T00:02:00.292529+00:00",
+    "cpu_seconds": 2387.904777141,
+    "runnable_wait_seconds": 494.875725616,
+    "cpu_stat": "usage_usec 2889430819\nuser_usec 1429080883\nsystem_usec 1460349935\nnice_usec 1430541000\ncore_sched.force_idle_usec 0\nnr_periods 29014\nnr_throttled 13809\nthrottled_usec 944211452\nnr_bursts 0\nburst_usec 0\n",
+    "rss_status": [
+      "VmRSS:\t231034424 kB",
+      "VmSwap:\t       0 kB",
+      "Cpus_allowed_list:\t24-47"
+    ]
+  },
+  "elapsed_s": 40.00067724380642,
+  "executing_s": 33.98889454500022,
+  "runnable_queue_wait_s": 6.010278988000039
+}

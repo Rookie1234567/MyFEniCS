@@ -1,0 +1,565 @@
+{
+  "definition": "Newest resident continuation starts from an independent saved physical field. Equal-step histories have different initial guesses. Uniform history age bounds use actual read-only observations with no interpolation. Legacy runs only compared within their recorded duration.",
+  "source_sha": "44b9a7a1ef7c70de9b9cde98d849f80aaf6032c9",
+  "input_sha256": "9a34f22f3b48514d8dfc11c234d38d289ff627056e96fa83a1202c511f1e5ed6",
+  "startup_utc": "2026-11-29T23:13:41.136927+00:00",
+  "invocation_id": "f365d661180d4ea1b03208745e0ad6e4",
+  "latest_observation_utc": "2026-11-30T00:54:56.157615+00:00",
+  "observed_steps": [
+    {
+      "iterations": 1,
+      "estimated_original_residual_scaled": 0.2612419728,
+      "step_seconds": 802.623,
+      "cumulative_gmres_seconds": 802.623,
+      "preconditioner_seconds_in_step": 486.864,
+      "outer_original_A_seconds_in_step": 82.702,
+      "first_seen_utc": "2026-11-30T00:23:03.033635+00:00",
+      "matching_log_mtime_utc": "2026-11-30T00:22:33.403414+00:00",
+      "startup_to_step_elapsed_s": 4132.266487,
+      "startup_to_step_elapsed_s_observation_bounds": [
+        4075.964878,
+        4161.896708
+      ],
+      "legacy_same_step_uniform": 0.6321153587,
+      "legacy_same_step_resident_layered": 0.6100206795,
+      "immediate_streamed_same_step": 0.2997945723,
+      "immediate_streamed_equal_gmres_wall": {
+        "status": "BEFORE_FIRST_HISTORICAL_ITERATION"
+      },
+      "immediate_streamed_equal_whole_wall_at_observation_bounds": [
+        {
+          "old_earliest": {
+            "status": "BEFORE_FIRST_HISTORICAL_ITERATION"
+          },
+          "old_latest": {
+            "status": "BEFORE_FIRST_HISTORICAL_ITERATION"
+          }
+        }
+      ],
+      "uniform_equal_gmres_wall": {
+        "status": "OBSERVATION_BOUNDS",
+        "before": [
+          761.66264,
+          8,
+          0.2359466241
+        ],
+        "after": [
+          894.66264,
+          9,
+          0.1793325517
+        ]
+      },
+      "uniform_equal_whole_wall_at_observation_bounds": [
+        {
+          "status": "OBSERVATION_BOUNDS",
+          "before": [
+            4032.092259,
+            35,
+            0.06919940344
+          ],
+          "after": [
+            4227.092259,
+            37,
+            0.06856350002
+          ]
+        }
+      ],
+      "resident_layered_equal_gmres_wall": {
+        "status": "OBSERVATION_BOUNDS",
+        "before": [
+          641.375,
+          2,
+          0.2921027116
+        ],
+        "after": [
+          1058.85,
+          3,
+          0.2525977407
+        ]
+      },
+      "resident_layered_equal_whole_wall_at_observation_bounds": [
+        {
+          "status": "OBSERVATION_BOUNDS",
+          "before": [
+            3975.892,
+            7,
+            0.06877317397
+          ],
+          "after": [
+            4406.802,
+            8,
+            0.04308507544
+          ]
+        }
+      ]
+    },
+    {
+      "iterations": 2,
+      "estimated_original_residual_scaled": 0.2209037567,
+      "step_seconds": 568.017,
+      "cumulative_gmres_seconds": 1370.64,
+      "preconditioner_seconds_in_step": 527.612,
+      "outer_original_A_seconds_in_step": 37.888,
+      "first_seen_utc": "2026-11-30T00:32:52.442606+00:00",
+      "matching_log_mtime_utc": "2026-11-30T00:32:01.420888+00:00",
+      "startup_to_step_elapsed_s": 4700.283961,
+      "startup_to_step_elapsed_s_observation_bounds": [
+        4677.751766,
+        4751.305679
+      ],
+      "legacy_same_step_uniform": 0.4403281001,
+      "legacy_same_step_resident_layered": 0.2921027116,
+      "immediate_streamed_same_step": 0.2538242794,
+      "immediate_streamed_equal_gmres_wall": {
+        "status": "OBSERVATION_BOUNDS",
+        "before": [
+          902.47,
+          1,
+          0.2997945723
+        ],
+        "after": [
+          1752.868,
+          2,
+          0.2538242794
+        ]
+      },
+      "immediate_streamed_equal_whole_wall_at_observation_bounds": [
+        {
+          "old_earliest": {
+            "status": "OBSERVATION_BOUNDS",
+            "before": [
+              4630.237668,
+              1,
+              0.2997945723
+            ],
+            "after": [
+              5507.167279,
+              2,
+              0.2538242794
+            ]
+          },
+          "old_latest": {
+            "status": "OBSERVATION_BOUNDS",
+            "before": [
+              4672.95975,
+              1,
+              0.2997945723
+            ],
+            "after": [
+              5533.446479,
+              2,
+              0.2538242794
+            ]
+          }
+        }
+      ],
+      "uniform_equal_gmres_wall": {
+        "status": "OBSERVATION_BOUNDS",
+        "before": [
+          1360.66264,
+          15,
+          0.09608001587
+        ],
+        "after": [
+          1494.66264,
+          16,
+          0.0938794218
+        ]
+      },
+      "uniform_equal_whole_wall_at_observation_bounds": [
+        {
+          "status": "OBSERVATION_BOUNDS",
+          "before": [
+            4552.092259,
+            41,
+            0.06781597425
+          ],
+          "after": [
+            4750.092259,
+            43,
+            0.06748185751
+          ]
+        }
+      ],
+      "resident_layered_equal_gmres_wall": {
+        "status": "OBSERVATION_BOUNDS",
+        "before": [
+          1058.85,
+          3,
+          0.2525977407
+        ],
+        "after": [
+          1445.994,
+          4,
+          0.2183884152
+        ]
+      },
+      "resident_layered_equal_whole_wall_at_observation_bounds": [
+        {
+          "status": "OBSERVATION_BOUNDS",
+          "before": [
+            4406.802,
+            8,
+            0.04308507544
+          ],
+          "after": [
+            4740,
+            9,
+            0.02883252336
+          ]
+        }
+      ]
+    },
+    {
+      "iterations": 3,
+      "estimated_original_residual_scaled": 0.2032931901,
+      "step_seconds": 348.661,
+      "cumulative_gmres_seconds": 1719.301,
+      "preconditioner_seconds_in_step": 324.476,
+      "outer_original_A_seconds_in_step": 20.865,
+      "first_seen_utc": "2026-11-30T00:39:03.146046+00:00",
+      "matching_log_mtime_utc": "2026-11-30T00:37:50.081966+00:00",
+      "startup_to_step_elapsed_s": 5048.945039,
+      "startup_to_step_elapsed_s_observation_bounds": [
+        5048.7595,
+        5122.009119
+      ],
+      "legacy_same_step_uniform": 0.368698758,
+      "legacy_same_step_resident_layered": 0.2525977407,
+      "immediate_streamed_same_step": 0.2189813741,
+      "immediate_streamed_equal_gmres_wall": {
+        "status": "OBSERVATION_BOUNDS",
+        "before": [
+          902.47,
+          1,
+          0.2997945723
+        ],
+        "after": [
+          1752.868,
+          2,
+          0.2538242794
+        ]
+      },
+      "immediate_streamed_equal_whole_wall_at_observation_bounds": [
+        {
+          "old_earliest": {
+            "status": "OBSERVATION_BOUNDS",
+            "before": [
+              4630.237668,
+              1,
+              0.2997945723
+            ],
+            "after": [
+              5507.167279,
+              2,
+              0.2538242794
+            ]
+          },
+          "old_latest": {
+            "status": "OBSERVATION_BOUNDS",
+            "before": [
+              4672.95975,
+              1,
+              0.2997945723
+            ],
+            "after": [
+              5533.446479,
+              2,
+              0.2538242794
+            ]
+          }
+        }
+      ],
+      "uniform_equal_gmres_wall": {
+        "status": "OBSERVATION_BOUNDS",
+        "before": [
+          1626.66264,
+          17,
+          0.09357740212
+        ],
+        "after": [
+          1824.66264,
+          19,
+          0.09299598511
+        ]
+      },
+      "uniform_equal_whole_wall_at_observation_bounds": [
+        {
+          "status": "OBSERVATION_BOUNDS",
+          "before": [
+            4943.092259,
+            45,
+            0.0670596421
+          ],
+          "after": [
+            5135.092259,
+            47,
+            0.0667058963
+          ]
+        }
+      ],
+      "resident_layered_equal_gmres_wall": {
+        "status": "OBSERVATION_BOUNDS",
+        "before": [
+          1445.994,
+          4,
+          0.2183884152
+        ],
+        "after": [
+          1820.305,
+          5,
+          0.1809755549
+        ]
+      },
+      "resident_layered_equal_whole_wall_at_observation_bounds": [
+        {
+          "status": "OBSERVATION_BOUNDS",
+          "before": [
+            4740,
+            9,
+            0.02883252336
+          ],
+          "after": [
+            5139.604,
+            10,
+            0.01923740261
+          ]
+        }
+      ]
+    },
+    {
+      "iterations": 4,
+      "estimated_original_residual_scaled": 0.09761860541,
+      "step_seconds": 641.816,
+      "cumulative_gmres_seconds": 2361.117,
+      "preconditioner_seconds_in_step": 529.237,
+      "outer_original_A_seconds_in_step": 109.586,
+      "first_seen_utc": "2026-11-30T00:48:50.063188+00:00",
+      "matching_log_mtime_utc": "2026-11-30T00:48:31.897735+00:00",
+      "startup_to_step_elapsed_s": 5690.760808,
+      "startup_to_step_elapsed_s_observation_bounds": [
+        5623.154647,
+        5708.926261
+      ],
+      "legacy_same_step_uniform": 0.3243041216,
+      "legacy_same_step_resident_layered": 0.2183884152,
+      "immediate_streamed_same_step": 0.1945613747,
+      "immediate_streamed_equal_gmres_wall": {
+        "status": "OBSERVATION_BOUNDS",
+        "before": [
+          1752.868,
+          2,
+          0.2538242794
+        ],
+        "after": [
+          2558.628,
+          3,
+          0.2189813741
+        ]
+      },
+      "immediate_streamed_equal_whole_wall_at_observation_bounds": [
+        {
+          "old_earliest": {
+            "status": "OBSERVATION_BOUNDS",
+            "before": [
+              5507.167279,
+              2,
+              0.2538242794
+            ],
+            "after": [
+              6287.94217,
+              3,
+              0.2189813741
+            ]
+          },
+          "old_latest": {
+            "status": "OBSERVATION_BOUNDS",
+            "before": [
+              5533.446479,
+              2,
+              0.2538242794
+            ],
+            "after": [
+              6358.606582,
+              3,
+              0.2189813741
+            ]
+          }
+        }
+      ],
+      "uniform_equal_gmres_wall": {
+        "status": "OBSERVATION_BOUNDS",
+        "before": [
+          2223.66264,
+          24,
+          0.08802796034
+        ],
+        "after": [
+          2417.66264,
+          25,
+          0.08549652857
+        ]
+      },
+      "uniform_equal_whole_wall_at_observation_bounds": [
+        {
+          "status": "OBSERVATION_BOUNDS",
+          "before": [
+            5527.092259,
+            51,
+            0.06538480767
+          ],
+          "after": [
+            5727.092259,
+            53,
+            0.06471272268
+          ]
+        }
+      ],
+      "resident_layered_equal_gmres_wall": {
+        "status": "OBSERVATION_BOUNDS",
+        "before": [
+          2131.649,
+          6,
+          0.0874047254
+        ],
+        "after": [
+          2454.878,
+          7,
+          0.06877317397
+        ]
+      },
+      "resident_layered_equal_whole_wall_at_observation_bounds": [
+        {
+          "status": "OBSERVATION_BOUNDS",
+          "before": [
+            5445.649,
+            11,
+            0.01802756685
+          ],
+          "after": [
+            5787.714,
+            12,
+            0.01559187183
+          ]
+        }
+      ]
+    },
+    {
+      "iterations": 5,
+      "estimated_original_residual_scaled": 0.07632396182,
+      "step_seconds": 331.918,
+      "cumulative_gmres_seconds": 2693.036,
+      "preconditioner_seconds_in_step": 311.637,
+      "outer_original_A_seconds_in_step": 16.152,
+      "first_seen_utc": "2026-11-30T00:54:56.157615+00:00",
+      "matching_log_mtime_utc": "2026-11-30T00:54:03.816386+00:00",
+      "startup_to_step_elapsed_s": 6022.679459,
+      "startup_to_step_elapsed_s_observation_bounds": [
+        6002.698943,
+        6075.020688
+      ],
+      "legacy_same_step_uniform": 0.2946603787,
+      "legacy_same_step_resident_layered": 0.1809755549,
+      "immediate_streamed_same_step": 0.09237202816,
+      "immediate_streamed_equal_gmres_wall": {
+        "status": "OBSERVATION_BOUNDS",
+        "before": [
+          2558.628,
+          3,
+          0.2189813741
+        ],
+        "after": [
+          3364.241,
+          4,
+          0.1945613747
+        ]
+      },
+      "immediate_streamed_equal_whole_wall_at_observation_bounds": [
+        {
+          "old_earliest": {
+            "status": "OBSERVATION_BOUNDS",
+            "before": [
+              5507.167279,
+              2,
+              0.2538242794
+            ],
+            "after": [
+              6287.94217,
+              3,
+              0.2189813741
+            ]
+          },
+          "old_latest": {
+            "status": "OBSERVATION_BOUNDS",
+            "before": [
+              5533.446479,
+              2,
+              0.2538242794
+            ],
+            "after": [
+              6358.606582,
+              3,
+              0.2189813741
+            ]
+          }
+        }
+      ],
+      "uniform_equal_gmres_wall": {
+        "status": "OBSERVATION_BOUNDS",
+        "before": [
+          2610.66264,
+          27,
+          0.08244451604
+        ],
+        "after": [
+          2805.66264,
+          29,
+          0.07578528105
+        ]
+      },
+      "uniform_equal_whole_wall_at_observation_bounds": [
+        {
+          "status": "OBSERVATION_BOUNDS",
+          "before": [
+            5922.092259,
+            55,
+            0.06415026852
+          ],
+          "after": [
+            6118.092259,
+            57,
+            0.06341245418
+          ]
+        }
+      ],
+      "resident_layered_equal_gmres_wall": {
+        "status": "OBSERVATION_BOUNDS",
+        "before": [
+          2454.878,
+          7,
+          0.06877317397
+        ],
+        "after": [
+          2885.788,
+          8,
+          0.04308507544
+        ]
+      },
+      "resident_layered_equal_whole_wall_at_observation_bounds": [
+        {
+          "status": "OBSERVATION_BOUNDS",
+          "before": [
+            5787.714,
+            12,
+            0.01559187183
+          ],
+          "after": [
+            6234.764,
+            13,
+            0.0102476505
+          ]
+        }
+      ]
+    }
+  ]
+}
