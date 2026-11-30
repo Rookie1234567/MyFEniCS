@@ -257,7 +257,7 @@ def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=Fals
                 initial_physical_field=None, initial_residual_expected=None, max_steps=100,
                 streamed_bank_root=None, streamed_bank_identity=None, observe_streamed_bank=None,
                 qualify_streamed_qwise=False,resident_archive_complete_sha256=None,
-                streamed_existing_archive_complete_sha256=None):
+                streamed_existing_archive_complete_sha256=None, gmres_stop_fraction=0.25):
     archive_required = (resident_archive_complete_sha256 is not None
                         or streamed_existing_archive_complete_sha256 is not None)
     if resident_archive_complete_sha256 is not None and streamed_existing_archive_complete_sha256 is not None:
@@ -648,8 +648,11 @@ def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=Fals
         previous_step, previous_inverse, previous_action = now, inv, act
 
     right_matrix = LinearOperator((space.size, space.size), right_operator, dtype=np.complex128)
-    solve_tolerance = tolerance/(4.*start_ratio) if start_ratio else tolerance/4.
-    if start_ratio <= tolerance/4.:
+    if not 0 < gmres_stop_fraction <= 1:
+        raise ValueError("GMRES stopping fraction must be positive and at most one")
+    target_estimate = tolerance * gmres_stop_fraction
+    solve_tolerance = target_estimate/start_ratio if start_ratio else target_estimate
+    if start_ratio <= target_estimate:
         y, info = np.zeros_like(rhs), 0
     elif observe_restart_field is None:
         y, info = gmres(right_matrix, iteration_rhs, rtol=solve_tolerance, atol=0., restart=30, maxiter=max_steps,
@@ -713,7 +716,7 @@ def solve_pilot(space, cfg, modes, *, tolerance, admit, report, total_field=Fals
         "streamed_existing_archive_complete_sha256":streamed_existing_archive_complete_sha256,
         "fixed_background_refinement_steps": int(background_refinement),
         "background_inverse_child_work": background_work,
-        "scipy_gmres_info": int(info),
+        "scipy_gmres_info": int(info), "gmres_target_estimate_on_original_rhs": target_estimate,
         "initial_field_independent_residual": start_ratio if initial_physical_field is not None else None,
         "outer_residual_history": history, "outer_iterations": len(history)-1,
         "full_residual_relative": true_rel, "numerical_gate_pass": numerical_pass,

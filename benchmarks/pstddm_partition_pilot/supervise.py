@@ -325,8 +325,8 @@ def _workstation_file_hash(path):
 def _workstation_host_reserve(profile, case_id=None):
     """Select the host floor for the authorized case and profile."""
     if profile == 'workstation-gate-cd-shortwave':
-        from src.runners.gate_cd_shortwave_window import RESIDENT_ARCHIVE_CASE, RESIDENT_HOST_RESERVE_BYTES
-        if case_id == RESIDENT_ARCHIVE_CASE:
+        from src.runners.gate_cd_shortwave_window import RESIDENT_CASES, RESIDENT_HOST_RESERVE_BYTES
+        if case_id in RESIDENT_CASES:
             return RESIDENT_HOST_RESERVE_BYTES
     if profile in ('workstation-p6', 'workstation-gate-cd', 'workstation-gate-cd-shortwave'):
         from src.runners.pstddm_p6_convergence import HOST_RESERVE_BYTES
@@ -481,11 +481,11 @@ def _workstation_profile_main(argv=None):
         sample_streamed_io = False
         if args.profile == 'workstation-gate-cd-shortwave':
             from src.runners.gate_cd_shortwave_window import (
-                CASE_LIMITS, RESIDENT_ARCHIVE_CASE, STREAMED_BANK_CASE, STREAMED_EXISTING_CASE,
+                CASE_LIMITS, RESIDENT_CASES, STREAMED_BANK_CASE, STREAMED_EXISTING_CASE,
                 STREAMED_QREFINE_CASE, WINDOW_SECONDS, case_window,
             )
             sample_streamed_io = case_id in (
-                STREAMED_BANK_CASE,STREAMED_QREFINE_CASE,RESIDENT_ARCHIVE_CASE,STREAMED_EXISTING_CASE,
+                STREAMED_BANK_CASE,STREAMED_QREFINE_CASE,*RESIDENT_CASES,STREAMED_EXISTING_CASE,
             )
             if case_id in CASE_LIMITS:
                 case_seconds, window = case_window(case_id, entry_utc, ledger)

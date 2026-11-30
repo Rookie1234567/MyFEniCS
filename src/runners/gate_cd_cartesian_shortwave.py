@@ -16,7 +16,8 @@ from src.common.modes_3d import (PortMode3D, is_propagating, mode_eh_vectors,
 from src.common.strict_json import atomic_json
 from src.io.input_loader import load_dat_input
 from src.runners.gate_cd_shortwave_window import (
-    CASE_LIMITS, CONTINUATION_CASE, END_UTC, RESIDENT_ARCHIVE_CASE, SELECTED_CASE, START_UTC,
+    CASE_LIMITS, CONTINUATION_CASE, END_UTC, REFLECTION_TOLERANCE_CASE, RESIDENT_ARCHIVE_CASE,
+    RESIDENT_CASES, SELECTED_CASE, START_UTC,
     STREAMED_BANK_CASE, STREAMED_EXISTING_CASE, STREAMED_QREFINE_CASE, validate_handoff_window,
 )
 from src.runners.pstddm_fft_background import file_sha, save_arrays
@@ -33,7 +34,7 @@ CASE = "gate_cd_z10_pose0_0p7135_p6_fft_nx10_ny128_nz32"
 REFINED_CASE = CASE + "_same_factor_refinement"
 LAYERED_CASE = CASE + "_layered_background"
 STREAMED_CASES = (STREAMED_BANK_CASE,STREAMED_QREFINE_CASE)
-COMPLETE_ARCHIVE_CASES = (RESIDENT_ARCHIVE_CASE,STREAMED_EXISTING_CASE)
+COMPLETE_ARCHIVE_CASES = (*RESIDENT_CASES,STREAMED_EXISTING_CASE)
 ARCHIVE_CASES = (*STREAMED_CASES,*COMPLETE_ARCHIVE_CASES)
 PHYSICAL_CONTINUATION_CASES = (CONTINUATION_CASE,*ARCHIVE_CASES)
 CASE_IDS = (CASE,REFINED_CASE,LAYERED_CASE,SELECTED_CASE,*PHYSICAL_CONTINUATION_CASES)
@@ -105,16 +106,22 @@ def donor_plan(document):
         )
 
         complete = document["case_id"] in COMPLETE_ARCHIVE_CASES
-        recent = (STREAMED_QREFINE_CASE,) if complete else ()
+        tolerance_study = document["case_id"] == REFLECTION_TOLERANCE_CASE
+        predecessor_case = RESIDENT_ARCHIVE_CASE if tolerance_study else STREAMED_QREFINE_CASE
+        recent = (predecessor_case,) if complete else ()
         initial = validate_continuation_identity(document,LAYERED_CASE,SELECTED_CASE,extra_restart_cases=recent)
-        if complete and initial["initial_donor_case_id"]!=STREAMED_QREFINE_CASE:
+        if complete and initial["initial_donor_case_id"]!=predecessor_case:
             raise ValueError("Complete archive continuation requires a newer terminal physical iterate")
         expected = dict(FIELDS,case_id=document["case_id"],background_refinement_steps=1,
                         background_permittivity_model="z_slab_horizontal_volume_average",**initial)
+        if tolerance_study:
+            if initial["initial_donor_step"] != 30 or initial["initial_expected_independent_residual"] <= 1e-7:
+                raise ValueError("Reflection comparison starts at the independently checked step 30 field")
+            expected["full_residual_tolerance"] = 1e-7
         if document["case_id"] in STREAMED_CASES:
             expected["factor_bank_mode"] = "streamed_exact_per_q_archive_v1"
         if complete:
-            expected["factor_bank_mode"] = (RESIDENT_ARCHIVE_MODE if document["case_id"] == RESIDENT_ARCHIVE_CASE
+            expected["factor_bank_mode"] = (RESIDENT_ARCHIVE_MODE if document["case_id"] in RESIDENT_CASES
                                             else STREAMED_EXISTING_MODE)
             expected.update(validate_resident_archive_identity(document))
         if document["case_id"] == STREAMED_QREFINE_CASE:
@@ -284,10 +291,10 @@ def run_gate_cd_shortwave(input_path, *, dry_run=False):
                 manifest["shortwave_window"] = {"start_utc":START_UTC,"end_utc":END_UTC}
             if case["case_id"] in ARCHIVE_CASES:
                 manifest["unselected_resident_plan_reference_only"] = manifest.pop("layered_background_budget")
-                manifest["fft_bank_max_live_q"] = manifest["background_blocks"] if case["case_id"] == RESIDENT_ARCHIVE_CASE else 1
+                manifest["fft_bank_max_live_q"] = manifest["background_blocks"] if case["case_id"] in RESIDENT_CASES else 1
                 manifest["physical_fixed_refinement_background_solves_per_pc"] = 2
-                manifest["physical_fixed_refinement_full_bank_sweeps_per_pc"] = 0 if case["case_id"] == RESIDENT_ARCHIVE_CASE else 2
-            if case["case_id"] == RESIDENT_ARCHIVE_CASE:
+                manifest["physical_fixed_refinement_full_bank_sweeps_per_pc"] = 0 if case["case_id"] in RESIDENT_CASES else 2
+            if case["case_id"] in RESIDENT_CASES:
                 from src.solvers.cartesian_fft_streamed_bank import BlockLayout,resident_decode_budget
 
                 zsize = case["degree"]*case["cells_xyz"][2]
@@ -366,11 +373,19 @@ def run_gate_cd_shortwave(input_path, *, dry_run=False):
         live = resident_archive_fields(scope/"runs")
         if live!=expected:
             raise ValueError("Required complete FFT archive differs from the frozen input")
-        predecessor = scope/"runs"/STREAMED_QREFINE_CASE
+        predecessor = scope/"runs"/case["initial_donor_case_id"]
         if predecessor.resolve(strict=True)!=predecessor:
             raise ValueError("Terminal physical checkpoint escaped the declared run directory")
         official = predecessor/"run_summary.json"
-        if official.is_file() and json.loads(official.read_text()).get("official_result") is True:
+        prior_summary = json.loads(official.read_text()) if official.is_file() else {}
+        if case["case_id"] == REFLECTION_TOLERANCE_CASE:
+            # Compare two independently qualified stopping points on this same discretization.
+            if (prior_summary.get("official_result") is not True
+                or not 0 <= prior_summary["full_residual_relative"] <= 1e-8
+                or prior_summary["source_sha"] != case["initial_donor_source_sha"]
+                or prior_summary["input_sha256"] != case["initial_donor_input_sha256"]):
+                raise ValueError("The strict reflection comparison field is unavailable or mismatched")
+        elif prior_summary.get("official_result") is True:
             raise ValueError("The predecessor already produced an official field")
         terminal = json.loads((predecessor/"supervision.json").read_text())
         parent_run = json.loads((predecessor/"run_manifest.json").read_text())
@@ -381,7 +396,7 @@ def run_gate_cd_shortwave(input_path, *, dry_run=False):
             or terminal.get("input_sha256")!=case["initial_donor_input_sha256"]
             or not np.isfinite(previous) or not case["initial_expected_independent_residual"]<previous):
             raise ValueError("Complete archive continuation requires a stopped, independently improved field")
-        verified_key = ("verified_resident_archive" if case["case_id"] == RESIDENT_ARCHIVE_CASE
+        verified_key = ("verified_resident_archive" if case["case_id"] in RESIDENT_CASES
                         else "verified_streamed_existing_archive")
         manifest[verified_key] = {**live,"numeric_reopen_status":"pending_full_hash_during_decode"}
         manifest["predecessor_initial_original_residual"] = previous
@@ -482,6 +497,7 @@ def run_gate_cd_shortwave(input_path, *, dry_run=False):
     result, _, _, _ = solve_pilot(
         space,cfg,modes,tolerance=case["full_residual_tolerance"],admit=admit,
         report=lambda message: print(message,flush=True),total_field=True,
+        gmres_stop_fraction=1.0 if case["case_id"] == REFLECTION_TOLERANCE_CASE else 0.25,
         minimum_surface_order=(case["dtn_surface_quadrature_degree"]+2)//2,
         batch_layer_rhs=True, observe_solution=observe_solution,
         background_refinement=case.get("background_refinement_steps") == 1,
@@ -492,7 +508,7 @@ def run_gate_cd_shortwave(input_path, *, dry_run=False):
         streamed_bank_root=bank_root,streamed_bank_identity=bank_identity,observe_streamed_bank=bank_observer,
         qualify_streamed_qwise=case["case_id"] == STREAMED_QREFINE_CASE,
         resident_archive_complete_sha256=(case["resident_archive_manifest_sha256"]
-                                          if case["case_id"] == RESIDENT_ARCHIVE_CASE else None),
+                                          if case["case_id"] in RESIDENT_CASES else None),
         streamed_existing_archive_complete_sha256=(case["resident_archive_manifest_sha256"]
                                                     if case["case_id"] == STREAMED_EXISTING_CASE else None),
         observe_background_checks=(lambda record: atomic_json(output/"background_qualification.json", record))

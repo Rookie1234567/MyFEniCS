@@ -11,6 +11,8 @@ STREAMED_BANK_CASE = "gate_cd_z10_pose0_0p7135_p6_layered_streamed_bank_continua
 STREAMED_QREFINE_CASE = "gate_cd_z10_pose0_0p7135_p6_layered_streamed_q_refinement"
 RESIDENT_ARCHIVE_CASE = "gate_cd_z10_pose0_0p7135_p6_layered_resident_archive_continuation"
 STREAMED_EXISTING_CASE = "gate_cd_z10_pose0_0p7135_p6_layered_streamed_existing_archive_continuation"
+REFLECTION_TOLERANCE_CASE = "gate_cd_z10_pose0_0p7135_p6_resident_reflection_tolerance_1e7"
+RESIDENT_CASES = (RESIDENT_ARCHIVE_CASE, REFLECTION_TOLERANCE_CASE)
 RESIDENT_HOST_RESERVE_BYTES = 100_000_000_000
 CASE_LIMITS = {
     SELECTED_CASE: 1800,
@@ -18,6 +20,7 @@ CASE_LIMITS = {
     STREAMED_BANK_CASE: WINDOW_SECONDS,
     STREAMED_QREFINE_CASE: WINDOW_SECONDS,
     RESIDENT_ARCHIVE_CASE: WINDOW_SECONDS,
+    REFLECTION_TOLERANCE_CASE: WINDOW_SECONDS,
     STREAMED_EXISTING_CASE: WINDOW_SECONDS,
 }
 
