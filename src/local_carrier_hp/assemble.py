@@ -17,7 +17,19 @@ def quad(p, degree):
     return np.c_[1 - q.sum(1), q], w, E, C, ed
 
 
-def assemble(X, T, M, P, phys, degree=10, variant="all", duplicate=False, stream=False, local=None):
+def assemble(
+    X,
+    T,
+    M,
+    P,
+    phys,
+    degree=10,
+    variant="all",
+    duplicate=False,
+    stream=False,
+    local=None,
+    patch=None,
+):
     assert len(T) < 2500 and not np.any(getattr(phys, "carrier", 0))
     t = pairs(X, topology(X, T), phys)
     n, maps, U = space(t, P)
@@ -36,6 +48,11 @@ def assemble(X, T, M, P, phys, degree=10, variant="all", duplicate=False, stream
     h.n = U.shape[1]
 
     h.nw = 0
+    if patch is not None:
+        assert local is None and stream and not (ng or ns)
+        h.patch = patch
+        h.nw = 3 * patch.n
+        assert h.n + h.nw <= 17000
     if local is not None:
         import localwave
 
@@ -67,7 +84,9 @@ def assemble(X, T, M, P, phys, degree=10, variant="all", duplicate=False, stream
             xyz = L @ X[T[s]]
             v, c, J = extra(h, s, L, xyz, f[:, :, :, ed], r[:, :, :, ed], tr, sk)
             if h.nw:
-                lv, lc, lid = localwave.shape(h, s, L, xyz)
+                lv, lc, lid = (patch.evaluate if patch is not None else localwave.shape)(
+                    h, s, L, xyz
+                )
                 v, c, J = np.concatenate((v, lv), 3), np.concatenate((c, lc), 3), np.c_[J, lid]
             ii, phase = expand(idx)
             phase = phase[:, None, None, :]

@@ -37,7 +37,7 @@ def incident(name, extra=0):
     )
 
 
-def mesh(name):
+def mesh(name, *, size=None):
     gm.initialize()
     gm.option.setNumber("General.Terminal", 0)
     gm.model.add(name)
@@ -67,6 +67,8 @@ def mesh(name):
             [(3, g.addBox(0, 0, -0.12, 1, b, 0.12)), (3, g.addBox(0.25, 0, 0, 0.5, b, 1))],
         )
         h = 0.145
+    if size is not None:
+        h = float(size)
     g.synchronize()
     mat = set(mp[1] + mp[2])
     bbox = lambda j: np.array(gm.model.getBoundingBox(2, j)).reshape(2, 3)

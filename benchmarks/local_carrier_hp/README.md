@@ -2,6 +2,8 @@
 
 小规模验证包。对应 MyFEniCS 的 codex/gate-cd-p6-z-convergence，HEAD cdc3373fbe78af572341ca8f574668aaa5fead50。原仓库未修改、未提交。包内采用 Basix、显式分层 Nédélec 空间、单进程复数 PETSc / MUMPS 和双平面 DtN，独立于原项目 Full3D / Hybrid 驱动。
 
+[后续研究 · 双网格停机、跨面载波和同预算 hp 对照](study/README.md)
+
 ## 分支交接
 
 本分支按 AGENTS.md 从 origin/master 的 438caf150439343ee7c4c58ad7e02a3da812a23c 新建。上面列出的 cdc3373 是原研究环境的 Gate-CD 基线。工作站若要对接 Gate-CD，请另行检出该基线。分支没有合并两条开发线，也没有启用新的默认算法。

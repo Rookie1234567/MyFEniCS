@@ -9,18 +9,18 @@ import numpy as np, json, sys, resource, time, hashlib, gc
 budgets = [2800, 4800, 6800, 9000, 11500, 14000]
 
 
-def run(name, method, folder, nstep=6, degree=12):
+def run(name, method, folder, nstep=6, degree=12, *, initial=start, caps=budgets):
     root = Path(folder) / name / method
     root.mkdir(parents=True)
     if method not in ("p1", "p2", "p3", "hp", "joint", "combined", "skin"):
         raise ValueError(method)
-    if not 0 <= int(nstep) <= 6:
+    if not 0 <= int(nstep) <= len(caps):
         raise ValueError(nstep)
     uni = method.startswith("p")
-    state = start(name, int(method[1]) if uni else 1)
+    state = initial(name, int(method[1]) if uni else 1)
     f = model(name, "direct")
     logs = []
-    limits = [] if uni else budgets[: int(nstep)]
+    limits = [] if uni else caps[: int(nstep)]
     extra = None
     for j, limit in enumerate(limits + [None]):
         t0 = time.monotonic()
